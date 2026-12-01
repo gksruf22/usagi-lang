@@ -9,6 +9,9 @@ from usagi.errors import UsagiError
 from usagi.keywords import (
     COMMENT_PREFIX,
     DIVIDE,
+    FUNCTION,
+    FUNCTION_HEAD,
+    FUNCTION_UNIT,
     KEYWORDS,
     NEGATIVE_UNIT,
     NEWLINE,
@@ -35,7 +38,7 @@ SYMBOL_REPLACEMENTS = {
 @dataclass
 class Token:
     kind: str # 토큰 종류 이름(keywords.py의 상수)
-    value: object # 정수 토큰이면 그 숫자. 변수 토큰이면 변수 번호, 아니면 None
+    value: object # 정수 토큰이면 그 숫자. 변수·함수 토큰이면 번호, 아니면 None
     line: int # 몇 번째 줄에서 나왔는지
 
 def read_source(path):
@@ -83,6 +86,16 @@ def parse_variable(word):
         return len(rest)
     return None
 
+def parse_function(word):
+    if not word.startswith(FUNCTION_HEAD):
+        return None
+
+    rest = word[len(FUNCTION_HEAD):] # '유' 다음 글자들
+
+    if rest != "" and all(ch == FUNCTION_UNIT for ch in rest):
+        return len(rest)
+    return None
+
 def split_pieces(word):
     pieces = []
     start = 0
@@ -113,6 +126,11 @@ def make_tokens(word, line_number):
     token = make_value_token(word, line_number)
     if token is not None:
         return [token]
+
+    # 함수 번호 (붙여 쓸 수 없으므로 조각으로 나누지 않음)
+    index = parse_function(word)
+    if index is not None:
+        return [Token(FUNCTION, index, line_number)]
 
     # 붙여 쓴 단어: 조각마다 정수/변수인지 확인, 조각 사이에 나누기
     pieces = split_pieces(word)

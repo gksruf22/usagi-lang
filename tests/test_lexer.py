@@ -7,6 +7,7 @@ import pytest
 from usagi.errors import UsagiError
 from usagi.keywords import (
     ADD,
+    ARGUMENT,
     ASSIGN,
     BLOCK_END,
     BREAK,
@@ -14,6 +15,7 @@ from usagi.keywords import (
     DIVIDE,
     ELSE,
     EQUAL,
+    FUNCTION,
     GREATER,
     IF,
     INPUT_INT,
@@ -26,6 +28,7 @@ from usagi.keywords import (
     PRINT,
     PRINT_CHAR,
     PRINT_NO_NEWLINE,
+    RETURN,
     VARIABLE,
     WHILE,
 )
@@ -276,6 +279,51 @@ def test_반복문_토큰():
     ],
 )
 def test_3단계_알수없는단어(word):
+    with pytest.raises(UsagiError) as info:
+        tokenize(f"미야아아\n야하 {word}")
+    assert info.value.line == 2
+    assert word in info.value.message
+
+
+# 6단계: 함수
+
+@pytest.mark.parametrize(
+    "word, expected",
+    [
+        ("유후", 1),
+        ("유후후", 2),
+        ("유후후후후", 4),
+    ],
+)
+def test_함수_번호(word, expected):
+    tokens = tokenize(word)
+    assert kinds(tokens) == [FUNCTION, NEWLINE]
+    assert tokens[0].value == expected
+
+
+def test_함수_정의_호출_반환_토큰():
+    # 전각 느낌표(！)도 반환 키워드로 읽는다
+    source = "유후후 우라라\n야아아앗！ 푸루 이야 푸루루\n야하핫\n야하 유후후 후 우라 후 우라라"
+    assert kinds(tokenize(source)) == [
+        FUNCTION, NUMBER, NEWLINE,
+        RETURN, VARIABLE, ADD, VARIABLE, NEWLINE,
+        BLOCK_END, NEWLINE,
+        PRINT, FUNCTION, ARGUMENT, NUMBER, ARGUMENT, NUMBER, NEWLINE,
+    ]
+
+
+@pytest.mark.parametrize(
+    "word",
+    [
+        "유",           # 후가 없음
+        "유후유후",     # 함수 번호를 붙여 씀
+        "푸루유후",     # 변수에 함수 번호를 붙여 씀 (나누기 아님)
+        "유후우라",     # 함수 번호에 숫자를 붙여 씀
+        "유후루",       # 후가 아닌 글자
+        "야아아앗",     # !가 빠짐
+    ],
+)
+def test_6단계_알수없는단어(word):
     with pytest.raises(UsagiError) as info:
         tokenize(f"미야아아\n야하 {word}")
     assert info.value.line == 2
