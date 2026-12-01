@@ -362,3 +362,166 @@ def test_단계_세기_반복():
     assert run_with_limit(source, 8) == ""
     with pytest.raises(UsagiError):
         run_with_limit(source, 7)
+
+
+# 6단계: 함수
+
+def test_함수_호출과_반환():
+    source = (
+        "유후후 우라라\n"
+        "  야아아앗! 푸루 이야 푸루루\n"
+        "야하핫\n"
+        "미야아아\n"
+        "  야하 유후후 후 우라 후 우라라\n"
+        "야하핫"
+    )
+    assert run_source(source) == "3\n"
+
+
+def test_인자는_왼쪽부터_계산해_차례로():
+    # 1번 인자 - 2번 인자
+    source = (
+        "유후 우라라\n"
+        "  야아아앗! 푸루 이야 우루 푸루루\n"
+        "야하핫\n"
+        "미야아아\n"
+        "  야하 유후 후 우라라라라라라라라라라 후 우라라라\n"
+        "야하핫"
+    )
+    assert run_source(source) == "7\n"
+
+
+def test_재귀_팩토리얼():
+    source = (
+        "유후 우라\n"
+        "  하? 푸루 -라-우 우라라\n"
+        "    야아아앗! 우라\n"
+        "  야하핫\n"
+        "  야아아앗! 푸루 유후 후 푸루 이야 우루\n"
+        "야하핫\n"
+        "미야아아\n"
+        "  쥬르리 푸루\n"
+        "  야하 유후 후 푸루\n"
+        "야하핫"
+    )
+    assert run_source(source, "20\n") == "2432902008176640000\n"
+
+
+def test_상호_재귀_메인보다_뒤에_정의():
+    source = (
+        "미야아아\n"
+        "  야하 유후 후 우라라라라라라라라라\n"   # 짝수(9)
+        "  야하 유후 후 우라라라라라라라라라라\n" # 짝수(10)
+        "야하핫\n"
+        "유후 우라\n"
+        "  하? 푸루 우나 우\n"
+        "    야아아앗! 우라\n"
+        "  야하핫\n"
+        "  야아아앗! 유후후 후 푸루 이야 우루\n"
+        "야하핫\n"
+        "유후후 우라\n"
+        "  하? 푸루 우나 우\n"
+        "    야아아앗! 우\n"
+        "  야하핫\n"
+        "  야아아앗! 유후 후 푸루 이야 우루\n"
+        "야하핫"
+    )
+    assert run_source(source) == "0\n1\n"
+
+
+def test_반환_없이_끝나면_0():
+    source = "유후 우\n  야핫 우라\n야하핫\n미야아아\n  야하 유후\n야하핫"
+    assert run_source(source) == "10\n"
+
+
+def test_값_없는_반환은_0():
+    source = "유후 우\n  야아아앗!\n  야하 우라\n야하핫\n미야아아\n  야하 유후\n야하핫"
+    assert run_source(source) == "0\n"
+
+
+def test_호출문은_값을_버림():
+    source = "유후 우라\n  야하 푸루\n  야아아앗! 우라라라\n야하핫\n미야아아\n  유후 후 우라라\n야하핫"
+    assert run_source(source) == "2\n"
+
+
+def test_반복문_안에서_반환():
+    # 1부터 세다가 푸루(3)를 넘으면 그 수를 돌려줌
+    source = (
+        "유후 우라\n"
+        "  푸루루 흐응 우라\n"
+        "  푸루야 우라\n"
+        "    하? 푸루루 우-라- 푸루\n"
+        "      야아아앗! 푸루루\n"
+        "    야하핫\n"
+        "    푸루루 흐응 푸루루 이야 우라\n"
+        "  야하핫\n"
+        "야하핫\n"
+        "미야아아\n"
+        "  야하 유후 후 우라라라\n"
+        "  야하 우라라\n"
+        "야하핫"
+    )
+    assert run_source(source) == "4\n2\n"
+
+
+def test_메인에서_반환하면_끝남():
+    source = "미야아아\n  야하 우라\n  푸루야 우라\n    야아아앗!\n  야하핫\n  야하 우라라\n야하핫"
+    assert run_source(source) == "1\n"
+
+
+def test_함수마다_변수가_따로():
+    # 함수 안의 푸루루는 메인의 푸루루와 다르다
+    source = (
+        "유후 우라\n"
+        "  푸루루 흐응 우라라라라라라라라라\n"
+        "  야아아앗! 푸루\n"
+        "야하핫\n"
+        "미야아아\n"
+        "  푸루루 흐응 우라라\n"
+        "  야하 유후 후 우라\n"
+        "  야하 푸루루\n"
+        "야하핫"
+    )
+    assert run_source(source) == "1\n2\n"
+
+
+def test_함수_안에서_메인_변수를_볼_수_없음():
+    source = "유후 우\n  야하 푸루\n야하핫\n미야아아\n  푸루 흐응 우라\n  유후\n야하핫"
+    with pytest.raises(UsagiError) as error:
+        run_source(source)
+    assert error.value.explain() == "[2번째 줄] 아직 값을 넣지 않은 변수: 푸루"
+
+
+def test_재귀_호출_깊이_제한():
+    # 유후(n) = 1 + 유후(n - 1), 유후(0) = 0. 호출이 n + 1겹 쌓인다
+    source = (
+        "유후 우라\n"
+        "  하? 푸루 우나 우\n"
+        "    야아아앗! 우\n"
+        "  야하핫\n"
+        "  야아아앗! 우라 이야 유후 후 푸루 이야 우루\n"
+        "야하핫\n"
+        "미야아아\n"
+        "  쥬르리 푸루\n"
+        "  야하 유후 후 푸루\n"
+        "야하핫"
+    )
+    assert run_source(source, "999\n") == "999\n"
+    with pytest.raises(UsagiError) as error:
+        run_source(source, "1000\n")
+    assert error.value.explain() == "[5번째 줄] 함수 호출 깊이 제한(1000)을 넘음"
+
+
+def test_끝없는_재귀_인자_없음():
+    source = "유후 우\n  유후\n야하핫\n미야아아\n  유후\n야하핫"
+    with pytest.raises(UsagiError) as error:
+        run_source(source)
+    assert error.value.explain() == "[2번째 줄] 함수 호출 깊이 제한(1000)을 넘음"
+
+
+def test_함수_안_문장도_단계로_셈():
+    # 메인의 호출문 1 + 함수 안 출력 1 = 2단계
+    source = "유후 우\n  야하 우라\n야하핫\n미야아아\n  유후\n야하핫"
+    assert run_with_limit(source, 2) == "1\n"
+    with pytest.raises(UsagiError):
+        run_with_limit(source, 1)

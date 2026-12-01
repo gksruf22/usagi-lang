@@ -114,7 +114,8 @@ def popen_usagi(*args):
     )
 
 def test_아주_긴_식(tmp_path):
-    expression = " 이야 ".join(["우라"] * 2000)
+    # 실행 중 파이썬 재귀 한도(PYTHON_RECURSION_LIMIT)보다 긴 식
+    expression = " 이야 ".join(["우라"] * 60000)
     path = write_source(tmp_path, f"미야아아\n야하 {expression}\n야하핫\n")
     result = usagi("--unusagi", path)
     assert result.stderr == "식이 너무 길거나 블록이 너무 깊게 겹쳐 있음\n"

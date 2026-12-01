@@ -2,6 +2,7 @@
 
 import re
 import sys
+import threading
 
 from usagi.environment import Environment
 from usagi.errors import UsagiError
@@ -9,6 +10,7 @@ from usagi.nodes import (
     Add,
     Assign,
     Break,
+    Call,
     Continue,
     Divide,
     Equal,
@@ -23,6 +25,7 @@ from usagi.nodes import (
     Print,
     PrintChar,
     PrintNoNewline,
+    Return,
     Variable,
     While,
 )
@@ -36,6 +39,14 @@ SURROGATE_END = 0xDFFF
 INTEGER_INPUT = re.compile(r"-?[0-9]+")
 
 DEFAULT_MAX_STEPS = 1_000_000  # 문장 1개 = 1단계, 반복 1회 = 1단계
+MAX_CALL_DEPTH = 1_000  # 재귀 깊이 제한
+
+# 우사기랭 호출 하나에 파이썬 함수가 여러 겹 쌓이므로(블록, 식 안쪽까지) 파이썬 재귀 한도를 넉넉히 올린다.
+# 한도만 올리면 기본 스택(Windows 1MB, macOS·Linux 8MB)이 먼저 넘쳐 프로그램이 튕기므로(특히 Python 3.10)
+# 큰 스택을 가진 스레드에서 실행한다.
+# ponytail: 함수 안 블록·식이 아주 깊으면 호출 깊이 제한보다 먼저 이 한도에 걸린다 (cli가 "너무 깊게 겹쳐 있음"으로 알려줌)
+PYTHON_RECURSION_LIMIT = 50_000
+THREAD_STACK_SIZE = 512 * 1024 * 1024
 
 class BreakLoop(Exception):
     pass
@@ -43,8 +54,37 @@ class BreakLoop(Exception):
 class ContinueLoop(Exception):
     pass
 
+class ReturnValue(Exception):
+    def __init__(self, value):
+        self.value = value
+
 def run(program, out=None, inp=None, max_steps=DEFAULT_MAX_STEPS):
-    Interpreter(out, inp, max_steps).run(program)
+    interpreter = Interpreter(out, inp, max_steps)
+    run_with_big_stack(lambda: interpreter.run(program))
+
+def run_with_big_stack(work):
+    errors = []
+
+    def target():
+        try:
+            work()
+        except BaseException as error:  # 메인 스레드에서 다시 던져 cli가 처리하게 한다
+            errors.append(error)
+
+    old_limit = sys.getrecursionlimit()
+    sys.setrecursionlimit(PYTHON_RECURSION_LIMIT)
+    threading.stack_size(THREAD_STACK_SIZE)
+    try:
+        # daemon: Ctrl + C로 메인 스레드가 먼저 끝나도 프로그램이 끝나게
+        thread = threading.Thread(target=target, daemon=True)
+        thread.start()
+    finally:
+        threading.stack_size(0)
+    thread.join()
+    sys.setrecursionlimit(old_limit)
+
+    if errors:
+        raise errors[0]
 
 def is_true(value):
     # 0이 아니면 참, 0이면 거짓
@@ -78,13 +118,40 @@ class Interpreter:
         self.env = Environment()
         self.max_steps = max_steps
         self.steps = 0
+        self.functions = {}
+        self.depth = 0 # 지금 함수 호출이 몇 겹 쌓였는지
 
     # 프로그램과 함수
     def run(self, program):
-        self.run_function(program.main)
+        self.functions = program.functions
+        try:
+            self.execute_block(program.main.body)
+        except ReturnValue:
+            pass # 메인 블록에서 반환하면 프로그램이 끝난다
 
-    def run_function(self, function):
-        self.execute_block(function.body)
+    def call(self, node):
+        # 인자는 부른 쪽의 변수로 계산한다
+        args = [self.evaluate(arg) for arg in node.args]
+
+        if self.depth >= MAX_CALL_DEPTH:
+            raise UsagiError(f"함수 호출 깊이 제한({MAX_CALL_DEPTH})을 넘음", node.line)
+
+        # 호출마다 새 변수 저장소: 1번부터 인자, 그다음 번호부터 지역 변수
+        env = Environment()
+        for index, value in enumerate(args, start=1):
+            env.set(index, value)
+
+        caller_env = self.env
+        self.env = env
+        self.depth += 1
+        try:
+            self.execute_block(self.functions[node.index].body)
+            return 0 # 반환 없이 끝나면 0
+        except ReturnValue as result:
+            return result.value
+        finally:
+            self.env = caller_env
+            self.depth -= 1
 
     def execute_block(self, statements):
         for statement in statements:
@@ -135,6 +202,13 @@ class Interpreter:
         elif isinstance(node, Continue):
             raise ContinueLoop()
 
+        elif isinstance(node, Return):
+            value = 0 if node.expr is None else self.evaluate(node.expr)
+            raise ReturnValue(value)
+
+        elif isinstance(node, Call):
+            self.call(node) # 돌려받은 값은 버린다
+
         else:
             # 파서가 만들지 않는 노드가 들어온 경우 (인터프리터 버그)
             raise UsagiError(f"실행할 수 없는 문장: {type(node).__name__}", node.line)
@@ -180,6 +254,9 @@ class Interpreter:
 
         if isinstance(node, Not):
             return to_int(not is_true(self.evaluate(node.expr)))
+
+        if isinstance(node, Call):
+            return self.call(node)
 
         # 파서가 만들지 않는 노드가 들어온 경우 (인터프리터 버그)
         raise UsagiError(f"계산할 수 없는 식: {type(node).__name__}", node.line)
