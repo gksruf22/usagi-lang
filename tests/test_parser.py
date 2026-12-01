@@ -8,6 +8,7 @@ from usagi.nodes import (
     Add,
     Assign,
     Break,
+    Call,
     Continue,
     Divide,
     Equal,
@@ -24,6 +25,7 @@ from usagi.nodes import (
     PrintChar,
     PrintNoNewline,
     Program,
+    Return,
     Variable,
     While,
 )
@@ -363,3 +365,104 @@ def test_야하핫이_하나_모자라면_메인_줄():
         parse_source("미야아아\n하? 우라\n야하 우라\n야하핫")
     assert info.value.line == 1
     assert info.value.message == "블록 끝(야하핫)이 없음"
+
+
+
+# 6단계: 함수
+
+def test_함수_정의():
+    source = "유후후 우라라\n야아아앗! 푸루 이야 푸루루\n야하핫\n미야아아\n야하핫"
+    program = parse_source(source)
+    assert program.functions == {
+        2: Function("유후후", 2, [Return(Add(Variable(1, 2), Variable(2, 2), 2), 2)], 1),
+    }
+    assert program.main == Function("main", 0, [], 4)
+
+
+def test_함수는_메인_앞뒤_어디든():
+    source = "유후 우\n야하핫\n미야아아\n유후\n유후후\n야하핫\n유후후 우\n야하핫"
+    program = parse_source(source)
+    assert sorted(program.functions) == [1, 2]
+    assert program.main.body == [Call(1, [], 4), Call(2, [], 5)]
+
+
+def test_호출_인자():
+    source = "유후후 우라라\n야하핫\n미야아아\n야하 유후후 후 우라 후 우라라 우라라라\n야하핫"
+    expr = parse_source(source).main.body[0].expr
+    assert expr == Call(2, [Number(1, 4), Multiply(Number(2, 4), Number(3, 4), 4)], 4)
+
+
+def test_마지막_인자는_줄_끝까지():
+    # 푸루 × 유후(푸루 + (-1))
+    source = "유후 우라\n야하핫\n미야아아\n푸루 흐응 우라\n야하 푸루 유후 후 푸루 이야 우루\n야하핫"
+    expr = parse_source(source).main.body[1].expr
+    assert expr == Multiply(
+        Variable(1, 5),
+        Call(1, [Add(Variable(1, 5), Number(-1, 5), 5)], 5),
+        5,
+    )
+
+
+def test_안쪽_호출이_뒤의_후를_모두_가져감():
+    # 유후(유후후(1, 2))
+    source = "유후 우라\n야하핫\n유후후 우라라\n야하핫\n미야아아\n야하 유후 후 유후후 후 우라 후 우라라\n야하핫"
+    expr = parse_source(source).main.body[0].expr
+    assert expr == Call(1, [Call(2, [Number(1, 6), Number(2, 6)], 6)], 6)
+
+
+def test_인자_없는_함수_뒤는_곱하기():
+    source = "유후 우\n야하핫\n미야아아\n야하 유후 우라라\n야하핫"
+    expr = parse_source(source).main.body[0].expr
+    assert expr == Multiply(Call(1, [], 4), Number(2, 4), 4)
+
+
+def test_반환_값_없음():
+    source = "미야아아\n야아아앗!\n야하핫"
+    assert parse_source(source).main.body == [Return(None, 2)]
+
+
+def test_함수_안_반복문의_탈출():
+    source = "유후 우\n푸루야 우라\n하아아앗!\n야하핫\n야하핫\n미야아아\n야하핫"
+    body = parse_source(source).functions[1].body
+    assert body == [While(Number(1, 2), [Break(3)], 2)]
+
+
+# 6단계 에러
+
+@pytest.mark.parametrize(
+    "source, line, message",
+    [
+        # 매개변수 개수
+        ("유후\n야하핫\n미야아아\n야하핫", 1, "매개변수 개수는 0 이상의 정수 하나여야 함"),
+        ("유후 우루\n야하핫\n미야아아\n야하핫", 1, "매개변수 개수는 0 이상의 정수 하나여야 함"),
+        ("유후 푸루\n야하핫\n미야아아\n야하핫", 1, "매개변수 개수는 0 이상의 정수 하나여야 함"),
+        ("유후 우라 우라\n야하핫\n미야아아\n야하핫", 1, "매개변수 개수는 0 이상의 정수 하나여야 함"),
+        ("유후 우라우라\n야하핫\n미야아아\n야하핫", 1, "매개변수 개수는 0 이상의 정수 하나여야 함"),
+        # 정의 위치와 중복
+        ("유후 우\n야하핫\n미야아아\n야하핫\n유후 우라\n야하핫", 5, "같은 번호의 함수가 두 개 있음: 유후"),
+        ("미야아아\n유후 우\n야하핫\n야하핫", 2, "함수 정의는 메인 블록 밖에 써야 함"),
+        ("유후 우\n유후후 우\n야하핫\n야하핫\n미야아아\n야하핫", 2, "함수 정의는 메인 블록 밖에 써야 함"),
+        ("유후 우\n야하 우라\n미야아아\n야하핫", 1, "블록 끝(야하핫)이 없음"),
+        # 호출
+        ("미야아아\n야하 유후후\n야하핫", 2, "정의하지 않은 함수: 유후후"),
+        ("유후 우\n야하핫\n미야아아\n유후후 후 우라\n야하핫", 4, "정의하지 않은 함수: 유후후"),
+        ("유후후 우라라\n야하핫\n미야아아\n야하 유후후 후 우라\n야하핫", 4, "유후후의 매개변수는 2개인데 1개를 넘김"),
+        ("유후 우\n야하핫\n미야아아\n유후 후 우라\n야하핫", 4, "유후의 매개변수는 0개인데 1개를 넘김"),
+        ("유후 우라\n야하핫\n미야아아\n야하 유후 우라\n야하핫", 4, "유후의 매개변수는 1개인데 0개를 넘김"),
+        ("유후 우라\n야하핫\n미야아아\n야하 유후 후\n야하핫", 4, "넘길 값이 없음"),
+        ("유후 우라\n야하핫\n미야아아\n야하 유후 후 이야 우라\n야하핫", 4, "넘길 값이 없음"),
+        ("미야아아\n야하 우라 후 우라\n야하핫", 2, "함수 호출 밖에서 후를 사용함"),
+        ("미야아아\n하? 우라 후 우라\n야하핫", 2, "함수 호출 밖에서 후를 사용함"),
+        ("미야아아\n후 우라\n야하핫", 2, "문장을 시작할 수 없는 단어"),
+        # 반환
+        ("미야아아\n야아아앗! 이야 우라\n야하핫", 2, "돌려줄 값이 없음"),
+        ("미야아아\n야아아앗! 우라 야하 우라\n야하핫", 2, "한 줄에 문장은 하나만 쓸 수 있음"),
+        # 함수 밖의 반복문
+        ("유후 우\n하아아앗!\n야하핫\n미야아아\n야하핫", 2, "반복문 밖에서 하아아앗!을 사용함"),
+    ],
+)
+def test_6단계_문법에러(source, line, message):
+    with pytest.raises(UsagiError) as info:
+        parse_source(source)
+    assert info.value.line == line
+    assert info.value.message == message

@@ -3,6 +3,8 @@
 from usagi.errors import UsagiError
 from usagi.keywords import (
     ADD,
+    ARGUMENT,
+    ARGUMENT_WORD,
     ASSIGN,
     BLOCK_END,
     BLOCK_END_WORD,
@@ -14,6 +16,9 @@ from usagi.keywords import (
     ELSE,
     ELSE_WORD,
     EQUAL,
+    FUNCTION,
+    FUNCTION_HEAD,
+    FUNCTION_UNIT,
     GREATER,
     IF,
     IF_WORD,
@@ -28,6 +33,7 @@ from usagi.keywords import (
     PRINT,
     PRINT_CHAR,
     PRINT_NO_NEWLINE,
+    RETURN,
     VARIABLE,
     WHILE,
 )
@@ -35,6 +41,7 @@ from usagi.nodes import (
     Add,
     Assign,
     Break,
+    Call,
     Continue,
     Divide,
     Equal,
@@ -51,11 +58,12 @@ from usagi.nodes import (
     PrintChar,
     PrintNoNewline,
     Program,
+    Return,
     Variable,
     While,
 )
 
-VALUE_KINDS = (NUMBER, VARIABLE)
+VALUE_KINDS = (NUMBER, VARIABLE, FUNCTION)
 
 # 비교 토큰 종류 → 만들 노드
 COMPARISONS = {
@@ -67,11 +75,15 @@ COMPARISONS = {
 def parse(tokens):
     return Parser(tokens).parse_program()
 
+def function_name(index):
+    return FUNCTION_HEAD + FUNCTION_UNIT * index
+
 class Parser:
     def __init__(self, tokens):
         self.tokens = tokens # 렉서가 만든 토큰 목록
         self.pos = 0 # 지금 보고 있는 토큰의 위치
         self.loop_depth = 0 # 지금 반복문 몇 개 안에 있는지 (탈출, 건너뛰기 위치 검사용)
+        self.calls = [] # 읽은 호출들 (다 읽은 뒤 함수가 있는지, 인자 수가 맞는지 검사)
 
 
     # 기본 도구
@@ -100,27 +112,55 @@ class Parser:
     # 문법 규칙: 프로그램, 블록
 
     def parse_program(self):
-        """프로그램 = 메인블록"""
+        """프로그램 = { 함수정의 } , 메인블록 , { 함수정의 }"""
 
         # 미야아아가 없는 경우
         if not any(token.kind == MAIN for token in self.tokens):
             raise UsagiError(f"메인 블록({MAIN_WORD})이 없음")
 
-        # 메인 블록 앞에 다른 문장이 있는 경우
-        first = self.peek()
-        if first.kind != MAIN:
-            raise UsagiError("메인 블록 밖에 문장이 있음", first.line)
+        main = None
+        functions = {}
 
-        main = self.parse_main()
+        while (token := self.peek()) is not None:
+            if token.kind == MAIN:
+                if main is not None:
+                    raise UsagiError("메인 블록이 두 개 있음", token.line)
+                main = self.parse_main()
 
-        # 메인 블록 뒤에 토큰이 남아 있는 경우
-        rest = self.peek()
-        if rest is not None:
-            if rest.kind == MAIN:
-                raise UsagiError("메인 블록이 두 개 있음", rest.line)
-            raise UsagiError("메인 블록 밖에 문장이 있음", rest.line)
+            elif token.kind == FUNCTION:
+                if token.value in functions:
+                    raise UsagiError(f"같은 번호의 함수가 두 개 있음: {function_name(token.value)}", token.line)
+                functions[token.value] = self.parse_function()
 
-        return Program(main)
+            else:
+                raise UsagiError("메인 블록 밖에 문장이 있음", token.line)
+
+        self.check_calls(functions)
+        return Program(main, functions)
+
+    def parse_function(self):
+        """함수정의 = 함수 , 정수 , 줄끝 , { 문장 , 줄끝 } , "야하핫" , [ 줄끝 ]"""
+        start = self.advance()
+        message = "매개변수 개수는 0 이상의 정수 하나여야 함"
+        count = self.expect(NUMBER, message, start.line)
+        if count.value < 0:
+            raise UsagiError(message, start.line)
+        self.expect(NEWLINE, message, start.line)
+        body = self.parse_block(start)
+        return Function(function_name(start.value), count.value, body, start.line)
+
+    def check_calls(self, functions):
+        # 함수 정의를 모두 읽은 뒤에 검사해야 정의보다 위에서 부르는 호출도 확인할 수 있다
+        for call in self.calls:
+            name = function_name(call.index)
+            function = functions.get(call.index)
+            if function is None:
+                raise UsagiError(f"정의하지 않은 함수: {name}", call.line)
+            if len(call.args) != function.param_count:
+                raise UsagiError(
+                    f"{name}의 매개변수는 {function.param_count}개인데 {len(call.args)}개를 넘김",
+                    call.line,
+                )
 
     def parse_main(self):
         """메인블록 = "미야아아" , 줄끝 , { 문장 , 줄끝 } , "야하핫" , [ 줄끝 ]"""
@@ -135,8 +175,8 @@ class Parser:
         while True:
             token = self.peek()
 
-            # 블록 끝 전에 토큰이 다 떨어진 경우
-            if token is None:
+            # 블록 끝 전에 토큰이 다 떨어졌거나, 닫지 않은 함수 다음에 메인 블록이 나온 경우
+            if token is None or token.kind == MAIN:
                 raise UsagiError(f"블록 끝({BLOCK_END_WORD})이 없음", opener.line)
 
             # 블록 끝이나 아니면: 여기서 멈추고, 어떻게 할지는 부른 쪽이 결정
@@ -144,6 +184,12 @@ class Parser:
                 return statements
 
             statements.append(self.parse_statement())
+
+    def expect_line_end(self, line):
+        # 호출이 후를 모두 가져가므로 여기 남은 후는 호출 밖에서 쓴 것
+        if self.peek_kind() == ARGUMENT:
+            raise UsagiError(f"함수 호출 밖에서 {ARGUMENT_WORD}를 사용함", self.peek().line)
+        self.expect(NEWLINE, "한 줄에 문장은 하나만 쓸 수 있음", line)
 
     def parse_block_end(self):
         token = self.advance()
@@ -186,11 +232,18 @@ class Parser:
             node = self.parse_loop_control(token, Break, BREAK_WORD)
         elif token.kind == CONTINUE:
             node = self.parse_loop_control(token, Continue, CONTINUE_WORD)
+        elif token.kind == RETURN:
+            node = self.parse_return(token)
+        elif token.kind == FUNCTION:
+            # 유후 우라처럼 함수 번호 뒤에 정수가 오면 함수 정의
+            if self.peek_kind() == NUMBER:
+                raise UsagiError("함수 정의는 메인 블록 밖에 써야 함", token.line)
+            node = self.parse_call(token)
         else:
             raise UsagiError("문장을 시작할 수 없는 단어", token.line)
 
         # 문장이 끝나면 반드시 줄이 끝나야 함
-        self.expect(NEWLINE, "한 줄에 문장은 하나만 쓸 수 있음", token.line)
+        self.expect_line_end(token.line)
         return node
 
     def parse_assign(self, target):
@@ -220,7 +273,7 @@ class Parser:
 
     def parse_if(self, keyword):
         condition = self.parse_expression(keyword, "조건이 없음")
-        self.expect(NEWLINE, "한 줄에 문장은 하나만 쓸 수 있음", keyword.line)
+        self.expect_line_end(keyword.line)
 
         then_body = self.parse_body(keyword)
 
@@ -237,7 +290,7 @@ class Parser:
 
     def parse_while(self, keyword):
         condition = self.parse_expression(keyword, "조건이 없음")
-        self.expect(NEWLINE, "한 줄에 문장은 하나만 쓸 수 있음", keyword.line)
+        self.expect_line_end(keyword.line)
 
         # 반복문 안에 들어가는 동안만 하아아앗!, 으핫!을 쓸 수 있다
         self.loop_depth += 1
@@ -250,6 +303,11 @@ class Parser:
         if self.loop_depth == 0:
             raise UsagiError(f"반복문 밖에서 {word}을 사용함", keyword.line)
         return node_class(keyword.line)
+
+    def parse_return(self, keyword):
+        if self.peek_kind() == NEWLINE:
+            return Return(None, keyword.line)
+        return Return(self.parse_expression(keyword, "돌려줄 값이 없음"), keyword.line)
 
     # 문법 규칙: 식(계산 순서: 항을 먼저 묶고 더하기는 나중)
     def parse_expression(self, owner, missing_message):
@@ -315,5 +373,21 @@ class Parser:
         if token is not None and token.kind == VARIABLE:
             self.advance()
             return Variable(token.value, token.line)
+
+        if token is not None and token.kind == FUNCTION:
+            self.advance()
+            return self.parse_call(token)
  
         raise UsagiError(missing_message, owner.line)
+
+    def parse_call(self, function):
+        """호출 = 함수 , { "후" , 식 }"""
+        # 괄호가 없으므로 인자 식은 다음 후나 줄 끝까지 이어진다
+        args = []
+        while self.peek_kind() == ARGUMENT:
+            marker = self.advance()
+            args.append(self.parse_expression(marker, "넘길 값이 없음"))
+
+        call = Call(function.value, args, function.line)
+        self.calls.append(call)
+        return call

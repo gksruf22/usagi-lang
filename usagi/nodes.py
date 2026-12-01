@@ -61,6 +61,12 @@ class Not:
     expr: object
     line: int
 
+@dataclass
+class Call:
+    index: int # 함수 번호
+    args: list # 인자 식들
+    line: int
+
 # 문장
 
 @dataclass
@@ -109,6 +115,11 @@ class Break:
 @dataclass
 class Continue:
     line: int
+
+@dataclass
+class Return:
+    expr: object # 없으면 None (0을 돌려줌)
+    line: int
     
 # 함수와 프로그램
 
@@ -122,3 +133,4 @@ class Function:
 @dataclass
 class Program:
     main: Function
+    functions: dict # 함수 번호 → Function
