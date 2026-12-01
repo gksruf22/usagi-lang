@@ -30,6 +30,11 @@ WHILE = "WHILE" # 반복문 시작
 BREAK = "BREAK" # 반복 탈출
 CONTINUE = "CONTINUE" # 다음 반복으로
 
+# 6단계
+FUNCTION = "FUNCTION" # 함수 번호 (정의와 호출에 같이 씀)
+ARGUMENT = "ARGUMENT" # 인자 앞에 붙는 후
+RETURN = "RETURN" # 반환
+
 # 2. 키워드 철자
 
 MAIN_WORD = "미야아아"
@@ -41,6 +46,8 @@ ELSE_WORD = "하아?"
 WHILE_WORD = "푸루야"
 BREAK_WORD = "하아아앗!"
 CONTINUE_WORD = "으핫!"
+ARGUMENT_WORD = "후"
+RETURN_WORD = "야아아앗!"
 
 # 3. 키워드 표
 
@@ -63,6 +70,8 @@ KEYWORDS = {
     WHILE_WORD: WHILE,
     BREAK_WORD: BREAK,
     CONTINUE_WORD: CONTINUE,
+    ARGUMENT_WORD: ARGUMENT,
+    RETURN_WORD: RETURN,
 }
 
 # 4. 정수와 변수를 만드는 글자(lexer가 글자 수를 셀 때 쓴다)
@@ -72,6 +81,8 @@ POSITIVE_UNIT = "라" # 개수만큼 +1
 NEGATIVE_UNIT = "루" # 개수만큼 -1
 VARIABLE_HEAD = "푸" # 변수 첫 글자
 VARIABLE_UNIT = "루" # 개수 = 변수 번호
+FUNCTION_HEAD = "유" # 함수 첫 글자
+FUNCTION_UNIT = "후" # 개수 = 함수 번호
 
 # 5. 주석 시작 글자
 
