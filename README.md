@@ -1,5 +1,7 @@
 # 우사기랭 (UsagiLang)
 
+[![test](https://github.com/gksruf22/usagi-lang/actions/workflows/test.yml/badge.svg)](https://github.com/gksruf22/usagi-lang/actions/workflows/test.yml)
+
 > 치이카와 우사기어로 코딩하는 한글 난해 프로그래밍 언어
 
 ```
@@ -16,7 +18,7 @@ Hi
 
 <!-- TODO: 실행 화면 GIF 또는 스크린샷 추가 -->
 
-> **현재 상태: 3단계 (v0.1.0)**
+> **현재 상태: 4단계 (v0.1.1)**
 > 메인 블록, 정수, 변수, 사칙연산, 비교, 조건문, 반복문, 정수 입력, 숫자·글자 출력, 주석을 지원합니다.
 > 함수, 문자열, 배열, 포인터는 단계별로 추가할 예정입니다. ([로드맵](#로드맵))
 
@@ -113,6 +115,7 @@ usagi [옵션] 파일.usagi
 | --- | --- |
 | (없음) | 프로그램을 실행한다 |
 | `--unusagi` | 에러가 나면 `하아?` 대신 줄 번호와 사람 말 설명을 보여준다 |
+| `--max-steps N` | 실행 단계 제한을 N으로 바꾼다 (기본 1,000,000). 문장 1개, 반복 1바퀴가 1단계 |
 | `--tokens` | 실행하지 않고 렉서가 만든 토큰 목록을 보여준다 (디버깅용) |
 | `--ast` | 실행하지 않고 파서가 만든 AST를 보여준다 (디버깅용) |
 | `-h`, `--help` | 사용법을 보여준다 |
@@ -130,7 +133,10 @@ $ usagi --unusagi bad.usagi
 [2번째 줄] 알 수 없는 단어: 우라루
 ```
 
-에러는 표준 에러(stderr)로 출력되고, 종료 코드는 1입니다.
+에러는 표준 에러(stderr)로 출력되고, 종료 코드는 1입니다. (`Ctrl + C`로 멈추면 130)
+
+끝나지 않는 반복은 실행 단계 제한(기본 1,000,000단계)에 걸려 `하아?`로 끝납니다.
+아주 긴 식, 아주 큰 수, 폴더나 권한 없는 파일, 끊긴 출력 파이프도 파이썬 에러 메시지(Traceback) 대신 `하아?`로 끝납니다.
 
 ---
 
@@ -388,9 +394,11 @@ pytest
 | --- | --- |
 | `tests/test_lexer.py` | 키워드, 정수, 주석, 공백, 정규화, 렉서 에러, 파일 읽기, 3단계 키워드와 비슷한 기호 |
 | `tests/test_parser.py` | AST 구조, 계산 순서(곱하기 → 더하기 → 비교 → NOT), 블록 겹치기, 문법 에러와 줄 번호 |
-| `tests/test_interpreter.py` | 숫자·글자 출력, 변수, 사칙연산, 비교, 조건문, 반복문, 탈출·건너뛰기, 정수 입력, 실행 에러 |
-| `tests/test_cli.py` | 실제 `python -m usagi` 실행, `하아?` 에러, 옵션 |
+| `tests/test_interpreter.py` | 숫자·글자 출력, 변수, 사칙연산, 비교, 조건문, 반복문, 탈출·건너뛰기, 정수 입력, 실행 에러, 실행 단계 제한 |
+| `tests/test_cli.py` | 실제 `python -m usagi` 실행, `하아?` 에러, 옵션, Traceback 대신 `하아?`(재귀 깊이, 큰 수, 폴더, 권한, 파이프 끊김, Ctrl + C) |
 | `tests/test_examples.py` | `examples/`의 모든 예제 출력이 `.out`과 같은지 (`.in`이 있으면 입력으로 넣음) |
+
+GitHub Actions가 push할 때마다 Ubuntu·Windows·macOS × Python 3.10·3.13에서 테스트를 실행합니다. ([.github/workflows/test.yml](.github/workflows/test.yml))
 
 변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
 
@@ -403,7 +411,7 @@ pytest
 | 1 | 메인 블록, 정수, 곱하기, 출력, 주석, CLI | ✓ |
 | 2 | 변수, 대입, 사칙연산, 정수 입력 | ✓ |
 | 3 | 비교, 조건문, 반복문 (v0.1) | ✓ |
-| 4 | 에러·테스트 정비, GitHub Actions | ⬜ |
+| 4 | 실행 단계 제한, 에러 정비, GitHub Actions (v0.1.1) | ✓ |
 | 5 | 텍스트 → 우사기랭 변환기 | ⬜ |
 | 6 | 함수, 재귀 (v0.2) | ⬜ |
 | 7 | 가상 메모리, 배열, 문자열 | ⬜ |
@@ -431,6 +439,7 @@ pytest
 - 기획: 우사기어 조사, 키워드 설계, 개발 단계 계획을 AI와 논의
 - 문서: 문법 명세(`docs/grammar.md`)와 README, CHANGELOG 초안 작성
 - 코드: 설명 및 코드 리뷰 / 초안 작성 후 오류를 고치며 구조를 학습.
+- 4단계부터: Claude Code(AI 코딩 도구)로 코드·테스트·문서를 작성하고 변경 내용을 확인한 뒤 커밋
 
 ---
 
