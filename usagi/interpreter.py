@@ -54,6 +54,13 @@ def to_int(condition):
     # True/False를 1/0으로
     return 1 if condition else 0
 
+def number_text(value, line):
+    # 파이썬은 4300자리가 넘는 정수를 글자로 바꾸지 않는다 (ValueError)
+    try:
+        return str(value)
+    except ValueError:
+        raise UsagiError("출력하기에 너무 큰 수", line)
+
 def c_divide(left, right):
     # 나눗셈: 몫을 0 쪽으로 버린다. python의 //는 내림이기에 직접 계산
     quotient = abs(left) // abs(right)
@@ -89,11 +96,11 @@ class Interpreter:
 
         if isinstance(node, Print):
             value = self.evaluate(node.expr)
-            self.write(str(value) + "\n")
+            self.write(number_text(value, node.line) + "\n")
 
         elif isinstance(node, PrintNoNewline):
             value = self.evaluate(node.expr)
-            self.write(str(value))
+            self.write(number_text(value, node.line))
 
         elif isinstance(node, PrintChar):
             value = self.evaluate(node.expr)
@@ -196,11 +203,15 @@ class Interpreter:
         text = text.strip()
         if not INTEGER_INPUT.fullmatch(text):
             raise UsagiError(f"정수 입력에 숫자가 아닌 값: {text}", line)
-        return int(text)
+        try:
+            return int(text)
+        except ValueError:
+            # 4300자리가 넘는 입력
+            raise UsagiError("정수 입력이 너무 김", line)
 
     def to_char(self, code, line):
         if code < MIN_CHAR_CODE or code > MAX_CHAR_CODE:
-            raise UsagiError(f"출력할 수 없는 문자 코드: {code}", line)
+            raise UsagiError(f"출력할 수 없는 문자 코드: {number_text(code, line)}", line)
         if SURROGATE_START <= code <= SURROGATE_END:
             raise UsagiError(f"출력할 수 없는 문자 코드: {code}", line)
         return chr(code)

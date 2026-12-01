@@ -1,6 +1,7 @@
 # usagi lang cli
 
 import argparse
+import os
 import sys
 
 from usagi.errors import REACTION, UsagiError
@@ -52,28 +53,55 @@ def main(argv=None):
     args = build_arg_parser().parse_args(argv)
     setup_output()
 
+    # 사용자에게 Traceback을 보이지 않도록 파이썬 예외도 우사기랭 에러로 바꾼다
     try:
-        source = read_source(args.file)
-        tokens = tokenize(source)
-
-        if args.tokens:
-            for token in tokens:
-                print(token)
-            return 0
-
-        program = parse(tokens)
-
-        if args.ast:
-            print(program)
-            return 0
-
-        run(program, max_steps=args.max_steps)
-
+        execute(args)
+        sys.stdout.flush()  # 출력 파이프가 끊겼으면 여기서 알 수 있다
+        return 0
     except UsagiError as error:
+        return report(error, args)
+    except RecursionError:
+        return report(UsagiError("식이 너무 길거나 블록이 너무 깊게 겹쳐 있음"), args)
+    except MemoryError:
+        return report(UsagiError("메모리가 부족함"), args)
+    except OSError:
+        # | head 처럼 출력을 받는 쪽이 먼저 끝남 (BrokenPipeError, Windows는 다른 OSError)
+        discard_stdout()
+        return report(UsagiError("출력을 받는 곳이 닫힘"), args)
+    except KeyboardInterrupt:
+        report(UsagiError("실행을 멈춤 (Ctrl + C)"), args)
+        return 130
+
+def execute(args):
+    source = read_source(args.file)
+    tokens = tokenize(source)
+
+    if args.tokens:
+        for token in tokens:
+            print(token)
+        return
+
+    program = parse(tokens)
+
+    if args.ast:
+        print(program)
+        return
+
+    run(program, max_steps=args.max_steps)
+
+def report(error, args):
+    # 에러 전까지의 출력을 먼저 내보내고 에러를 stderr에 쓴다
+    try:
         sys.stdout.flush()
-        if args.unusagi:
-            print(error.explain(), file=sys.stderr)
-        else:
-            print(REACTION, file=sys.stderr)
-        return 1
-    return 0
+    except OSError:
+        discard_stdout()
+    if args.unusagi:
+        print(error.explain(), file=sys.stderr)
+    else:
+        print(REACTION, file=sys.stderr)
+    return 1
+
+def discard_stdout():
+    # 남은 출력을 버려서 파이썬이 끝날 때 다시 BrokenPipeError를 내지 않게 한다
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    os.dup2(devnull, sys.stdout.fileno())

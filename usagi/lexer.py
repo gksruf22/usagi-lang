@@ -1,6 +1,7 @@
 # usagi lang lexer
 # 소스코드를 토큰 목록으로 변경
 
+import os
 import unicodedata
 from dataclasses import dataclass
 
@@ -45,6 +46,11 @@ def read_source(path):
         raise UsagiError(f"파일을 찾을 수 없음: {path}")
     except UnicodeDecodeError:
         raise UsagiError(f"UTF-8로 읽을 수 없는 파일: {path}")
+    except (IsADirectoryError, PermissionError):
+        # Windows는 폴더를 열 때도 PermissionError를 낸다
+        if os.path.isdir(path):
+            raise UsagiError(f"파일이 아니라 폴더임: {path}")
+        raise UsagiError(f"파일을 읽을 권한이 없음: {path}")
 
 
 def normalize(line):
