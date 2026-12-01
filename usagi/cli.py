@@ -4,7 +4,7 @@ import argparse
 import sys
 
 from usagi.errors import REACTION, UsagiError
-from usagi.interpreter import run
+from usagi.interpreter import DEFAULT_MAX_STEPS, run
 from usagi.lexer import read_source, tokenize
 from usagi.parser import parse
 
@@ -29,7 +29,19 @@ def build_arg_parser():
         action="store_true",
         help="실행하지 않고 parser가 만든 AST만 보여준다",
     )
+    arg_parser.add_argument(
+        "--max-steps",
+        type=positive_int,
+        default=DEFAULT_MAX_STEPS,
+        help=f"실행 단계 제한 (기본 {DEFAULT_MAX_STEPS}). 넘으면 에러로 끝난다.",
+    )
     return arg_parser
+
+def positive_int(text):
+    value = int(text) if text.isdigit() else 0
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"1 이상의 정수여야 함: {text}")
+    return value
 
 def setup_output():
     for stream in (sys.stdout, sys.stderr):
@@ -55,7 +67,7 @@ def main(argv=None):
             print(program)
             return 0
 
-        run(program)
+        run(program, max_steps=args.max_steps)
 
     except UsagiError as error:
         sys.stdout.flush()

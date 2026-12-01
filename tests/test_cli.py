@@ -74,3 +74,23 @@ def test_정수_입력(tmp_path):
     result = usagi(path, input_text="3\n4\n")
     assert result.stdout == "7\n"
     assert result.returncode == 0
+
+def test_max_steps_무한반복(tmp_path):
+    path = write_source(tmp_path, "미야아아\n푸루야 우라\n야하핫\n야하핫\n")
+    result = usagi("--unusagi", "--max-steps", "1000", path)
+    assert result.stderr == "[2번째 줄] 실행 단계 제한(1000)을 넘음\n"
+    assert result.returncode == 1
+
+def test_max_steps_기본값(tmp_path):
+    path = write_source(tmp_path, "미야아아\n푸루야 우라\n야하핫\n야하핫\n")
+    result = usagi(path)
+    assert result.stderr == "하아?\n"
+    assert result.returncode == 1
+
+def test_max_steps_잘못된값(tmp_path):
+    path = write_source(tmp_path, "미야아아\n야하핫\n")
+    for value in ("0", "-5", "abc"):
+        result = usagi("--max-steps", value, path)
+        assert result.returncode == 2
+        assert "Traceback" not in result.stderr
+

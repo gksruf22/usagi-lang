@@ -35,14 +35,16 @@ SURROGATE_END = 0xDFFF
 
 INTEGER_INPUT = re.compile(r"-?[0-9]+")
 
+DEFAULT_MAX_STEPS = 1_000_000  # 문장 1개 = 1단계, 반복 1회 = 1단계
+
 class BreakLoop(Exception):
     pass
 
 class ContinueLoop(Exception):
     pass
 
-def run(program, out=None, inp=None):
-    Interpreter(out, inp).run(program)
+def run(program, out=None, inp=None, max_steps=DEFAULT_MAX_STEPS):
+    Interpreter(out, inp, max_steps).run(program)
 
 def is_true(value):
     # 0이 아니면 참, 0이면 거짓
@@ -63,10 +65,12 @@ def c_modulo(left, right):
     return left - right * c_divide(left, right)
 
 class Interpreter:
-    def __init__(self, out=None, inp=None):
+    def __init__(self, out=None, inp=None, max_steps=DEFAULT_MAX_STEPS):
         self.out = out if out is not None else sys.stdout
         self.inp = inp if inp is not None else sys.stdin
         self.env = Environment()
+        self.max_steps = max_steps
+        self.steps = 0
 
     # 프로그램과 함수
     def run(self, program):
@@ -81,6 +85,8 @@ class Interpreter:
 
     # 문장
     def execute(self, node):
+        self.count_step(node.line)
+
         if isinstance(node, Print):
             value = self.evaluate(node.expr)
             self.write(str(value) + "\n")
@@ -108,6 +114,7 @@ class Interpreter:
                 self.execute_block(node.else_body)
         elif isinstance(node, While):
             while is_true(self.evaluate(node.condition)):
+                self.count_step(node.line)
                 try:
                     self.execute_block(node.body)
                 except BreakLoop:
@@ -171,6 +178,11 @@ class Interpreter:
         raise UsagiError(f"계산할 수 없는 식: {type(node).__name__}", node.line)
 
     # 도우미
+    def count_step(self, line):
+        self.steps += 1
+        if self.steps > self.max_steps:
+            raise UsagiError(f"실행 단계 제한({self.max_steps})을 넘음", line)
+
     def check_not_zero(self, value, line):
         if value == 0:
             raise UsagiError("0으로 나눌 수 없음", line)

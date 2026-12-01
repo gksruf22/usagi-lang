@@ -324,3 +324,41 @@ def test_반복문_안의_에러_줄번호():
         run_source(source)
     assert info.value.line == 5
     assert info.value.message == "0으로 나눌 수 없음"
+
+
+# 실행 단계 제한
+
+def run_with_limit(source, max_steps):
+    out = io.StringIO()
+    run(parse(tokenize(source)), out, io.StringIO(), max_steps=max_steps)
+    return out.getvalue()
+
+
+def test_무한반복_단계제한():
+    source = "미야아아\n푸루야 우라\n야하핫\n야하핫"
+    with pytest.raises(UsagiError) as error:
+        run_with_limit(source, 100)
+    assert error.value.explain() == "[2번째 줄] 실행 단계 제한(100)을 넘음"
+
+
+def test_단계제한_딱맞음():
+    # 문장 3개 = 3단계
+    source = "미야아아\n야하 우라\n야하 우라\n야하 우라\n야하핫"
+    assert run_with_limit(source, 3) == "1\n1\n1\n"
+    with pytest.raises(UsagiError):
+        run_with_limit(source, 2)
+
+
+def test_단계_세기_반복():
+    # 대입 1 + 반복문 1 + (반복 1회 + 대입 1) × 3 = 8단계
+    source = (
+        "미야아아\n"
+        "푸루 흐응 우라라라\n"
+        "푸루야 푸루\n"
+        "  푸루 흐응 푸루 이야 우루\n"
+        "야하핫\n"
+        "야하핫"
+    )
+    assert run_with_limit(source, 8) == ""
+    with pytest.raises(UsagiError):
+        run_with_limit(source, 7)
