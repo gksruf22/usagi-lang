@@ -46,7 +46,7 @@ MAX_CALL_DEPTH = 1_000  # 재귀 깊이 제한
 # 큰 스택을 가진 스레드에서 실행한다.
 # ponytail: 함수 안 블록·식이 아주 깊으면 호출 깊이 제한보다 먼저 이 한도에 걸린다 (cli가 "너무 깊게 겹쳐 있음"으로 알려줌)
 PYTHON_RECURSION_LIMIT = 50_000
-THREAD_STACK_SIZE = 512 * 1024 * 1024
+THREAD_STACK_SIZE = 256 * 1024 * 1024  # Windows의 Python이 허용하는 최대 크기
 
 class BreakLoop(Exception):
     pass
