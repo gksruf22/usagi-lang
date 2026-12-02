@@ -6,16 +6,20 @@ from usagi.errors import UsagiError
 from usagi.lexer import tokenize
 from usagi.nodes import (
     Add,
+    Alloc,
     Assign,
     Break,
     Call,
     Continue,
+    Deref,
     Divide,
     Equal,
+    Free,
     Function,
     Greater,
     If,
     InputInt,
+    InputStr,
     Less,
     Modulo,
     Multiply,
@@ -24,8 +28,10 @@ from usagi.nodes import (
     Print,
     PrintChar,
     PrintNoNewline,
+    PrintStr,
     Program,
     Return,
+    SetCell,
     Variable,
     While,
 )
@@ -465,4 +471,63 @@ def test_6단계_문법에러(source, line, message):
     with pytest.raises(UsagiError) as info:
         parse_source(source)
     assert info.value.line == line
+    assert info.value.message == message
+
+
+# 7단계: 메모리, 배열, 문자열
+
+def body_of(*lines):
+    return parse_source("미야아아\n" + "\n".join(lines) + "\n야하핫").main.body
+
+def test_블록_만들기는_덧셈식_전체():
+    [statement] = body_of("푸루 흐응 츠츠우라우라 우라라 우라라라 이야 우라")
+    assert statement == Assign(
+        1, Alloc(Add(Multiply(Number(2, 2), Number(3, 2), 2), Number(1, 2), 2), 2), 2
+    )
+
+def test_야푸는_비교_앞까지():
+    [statement] = body_of("야하 야푸 푸루 이야 푸루루 우나 우")
+    address = Add(Variable(1, 2), Variable(2, 2), 2)
+    assert statement == Print(Equal(Deref(address, 2), Number(0, 2), 2), 2)
+
+def test_야푸를_뒤에_쓰면_더한_값():
+    [statement] = body_of("야하 우라 이야 야푸 푸루")
+    assert statement == Print(Add(Number(1, 2), Deref(Variable(1, 2), 2), 2), 2)
+
+def test_곱하기_뒤의_야푸():
+    [statement] = body_of("야하 우라라 야푸 푸루")
+    assert statement == Print(Multiply(Number(2, 2), Deref(Variable(1, 2), 2), 2), 2)
+
+def test_칸에_넣기():
+    [statement] = body_of("야푸 푸루 이야 우라 흐응 야푸 푸루루")
+    assert statement == SetCell(
+        Add(Variable(1, 2), Number(1, 2), 2), Deref(Variable(2, 2), 2), 2
+    )
+
+def test_해제_문자열_입출력():
+    assert body_of("야다 푸루", "우아 푸루루", "야하야하야하 푸루루") == [
+        Free(Variable(1, 2), 2),
+        InputStr(2, 3),
+        PrintStr(Variable(2, 4), 4),
+    ]
+
+@pytest.mark.parametrize(
+    "line_text, message",
+    [
+        ("푸루 흐응 츠츠우라우라", "만들 칸 수가 없음"),
+        ("야하 야푸", "따라갈 주소가 없음"),
+        ("야푸", "따라갈 주소가 없음"),
+        ("야다", "해제할 주소가 없음"),
+        ("우아", "입력을 넣을 곳은 변수 하나여야 함"),
+        ("우아 푸루우라", "입력을 넣을 곳은 변수 하나여야 함"),
+        ("야하야하야하", "출력할 값이 없음"),
+        ("야푸 푸루", "문장을 시작할 수 없는 단어"),
+        ("야푸 푸루 우나 우 흐응 우라", "문장을 시작할 수 없는 단어"),
+        ("야푸 푸루 흐응", "넣을 값이 없음"),
+    ],
+)
+def test_7단계_문법에러(line_text, message):
+    with pytest.raises(UsagiError) as info:
+        body_of(line_text)
+    assert info.value.line == 2
     assert info.value.message == message

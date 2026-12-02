@@ -67,6 +67,16 @@ class Call:
     args: list # 인자 식들
     line: int
 
+@dataclass
+class Alloc:
+    size: object # 칸 수 식
+    line: int
+
+@dataclass
+class Deref:
+    address: object # 주소 식
+    line: int
+
 # 문장
 
 @dataclass
@@ -120,7 +130,28 @@ class Continue:
 class Return:
     expr: object # 없으면 None (0을 돌려줌)
     line: int
-    
+
+@dataclass
+class SetCell:
+    address: object # 주소 식
+    expr: object # 넣을 값
+    line: int
+
+@dataclass
+class Free:
+    expr: object
+    line: int
+
+@dataclass
+class InputStr:
+    index: int # 포인터를 넣을 변수 번호
+    line: int
+
+@dataclass
+class PrintStr:
+    expr: object
+    line: int
+
 # 함수와 프로그램
 
 @dataclass

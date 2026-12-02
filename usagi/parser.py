@@ -3,6 +3,7 @@
 from usagi.errors import UsagiError
 from usagi.keywords import (
     ADD,
+    ALLOC,
     ARGUMENT,
     ARGUMENT_WORD,
     ASSIGN,
@@ -12,10 +13,12 @@ from usagi.keywords import (
     BREAK_WORD,
     CONTINUE,
     CONTINUE_WORD,
+    DEREF,
     DIVIDE,
     ELSE,
     ELSE_WORD,
     EQUAL,
+    FREE,
     FUNCTION,
     FUNCTION_HEAD,
     FUNCTION_UNIT,
@@ -23,6 +26,7 @@ from usagi.keywords import (
     IF,
     IF_WORD,
     INPUT_INT,
+    INPUT_STR,
     LESS,
     MAIN,
     MAIN_WORD,
@@ -33,22 +37,27 @@ from usagi.keywords import (
     PRINT,
     PRINT_CHAR,
     PRINT_NO_NEWLINE,
+    PRINT_STR,
     RETURN,
     VARIABLE,
     WHILE,
 )
 from usagi.nodes import (
     Add,
+    Alloc,
     Assign,
     Break,
     Call,
     Continue,
+    Deref,
     Divide,
     Equal,
+    Free,
     Function,
     Greater,
     If,
     InputInt,
+    InputStr,
     Less,
     Modulo,
     Multiply,
@@ -57,13 +66,15 @@ from usagi.nodes import (
     Print,
     PrintChar,
     PrintNoNewline,
+    PrintStr,
     Program,
     Return,
+    SetCell,
     Variable,
     While,
 )
 
-VALUE_KINDS = (NUMBER, VARIABLE, FUNCTION)
+VALUE_KINDS = (NUMBER, VARIABLE, FUNCTION, ALLOC, DEREF)
 
 # 비교 토큰 종류 → 만들 노드
 COMPARISONS = {
@@ -227,7 +238,15 @@ class Parser:
         elif token.kind == VARIABLE:
             node = self.parse_assign(token)
         elif token.kind == INPUT_INT:
-            node = self.parse_input_int(token)
+            node = self.parse_input(token, InputInt)
+        elif token.kind == INPUT_STR:
+            node = self.parse_input(token, InputStr)
+        elif token.kind == PRINT_STR:
+            node = PrintStr(self.parse_expression(token, "출력할 값이 없음"), token.line)
+        elif token.kind == FREE:
+            node = Free(self.parse_expression(token, "해제할 주소가 없음"), token.line)
+        elif token.kind == DEREF:
+            node = self.parse_set_cell(token)
         elif token.kind == BREAK:
             node = self.parse_loop_control(token, Break, BREAK_WORD)
         elif token.kind == CONTINUE:
@@ -261,7 +280,7 @@ class Parser:
         expr = self.parse_expression(target, "넣을 값이 없음")
         return Assign(target.value, expr, target.line)
 
-    def parse_input_int(self, keyword):
+    def parse_input(self, keyword, node_class):
         message = "입력을 넣을 곳은 변수 하나여야 함"
         target = self.expect(VARIABLE, message, keyword.line)
 
@@ -269,7 +288,16 @@ class Parser:
         if self.peek_kind() == DIVIDE:
             raise UsagiError(message, keyword.line)
 
-        return InputInt(target.value, keyword.line)
+        return node_class(target.value, keyword.line)
+
+    def parse_set_cell(self, keyword):
+        """칸대입문 = "야푸" , 덧셈식 , "흐응" , 식"""
+        address = self.parse_sum(keyword, "따라갈 주소가 없음")
+        if self.peek_kind() != ASSIGN:
+            raise UsagiError("문장을 시작할 수 없는 단어", keyword.line)
+        self.advance()
+        expr = self.parse_expression(keyword, "넣을 값이 없음")
+        return SetCell(address, expr, keyword.line)
 
     def parse_if(self, keyword):
         condition = self.parse_expression(keyword, "조건이 없음")
@@ -377,6 +405,15 @@ class Parser:
         if token is not None and token.kind == FUNCTION:
             self.advance()
             return self.parse_call(token)
+
+        # 괄호가 없으므로 칸 수와 주소는 뒤의 덧셈식 전체 (비교 앞까지)
+        if token is not None and token.kind == ALLOC:
+            self.advance()
+            return Alloc(self.parse_sum(token, "만들 칸 수가 없음"), token.line)
+
+        if token is not None and token.kind == DEREF:
+            self.advance()
+            return Deref(self.parse_sum(token, "따라갈 주소가 없음"), token.line)
  
         raise UsagiError(missing_message, owner.line)
 
