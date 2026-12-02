@@ -1,0 +1,16 @@
+{
+  "comments": {
+    "lineComment": "푸루야우라우라"
+  },
+  "wordPattern": "[^\\s]+",
+  "folding": {
+    "markers": {
+      "start": "^\\s*(미야아아|하[?？]|푸루야|유후+\\s+우(루+|라*))(\\s|$)",
+      "end": "^\\s*야하핫\\s*$"
+    }
+  },
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*(미야아아|하[?？]|하아[?？]|푸루야|유후+\\s+우(루+|라*))(\\s|$)",
+    "decreaseIndentPattern": "^\\s*(야하핫|하아[?？])\\s*$"
+  }
+}

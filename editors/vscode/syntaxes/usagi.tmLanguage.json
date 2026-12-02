@@ -1,0 +1,53 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "UsagiLang",
+  "scopeName": "source.usagi",
+  "fileTypes": ["usagi"],
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#function-definition" },
+    { "include": "#control" },
+    { "include": "#builtin" },
+    { "include": "#operator" },
+    { "include": "#function" },
+    { "include": "#variable" },
+    { "include": "#number" }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.usagi",
+      "match": "^\\s*푸루야우라우라.*$"
+    },
+    "function-definition": {
+      "match": "^\\s*(유후+)\\s+(우(?:루+|라*))\\s*$",
+      "captures": {
+        "1": { "name": "entity.name.function.usagi" },
+        "2": { "name": "constant.numeric.usagi" }
+      }
+    },
+    "control": {
+      "name": "keyword.control.usagi",
+      "match": "(?:^|(?<=\\s))(?:미야아아|야하핫|하아아앗[!！]|하아[?？]|하[?？]|푸루야|으핫[!！]|야아아앗[!！])(?=\\s|$)"
+    },
+    "builtin": {
+      "name": "support.function.builtin.usagi",
+      "match": "(?:^|(?<=\\s))(?:야하야하야하|츠츠우라우라|루루루루루|쥬르리|야하|야핫|우아|야다)(?=\\s|$)"
+    },
+    "operator": {
+      "name": "keyword.operator.usagi",
+      "match": "(?:^|(?<=\\s))(?:흐응|이야|핫|우나|우[-ー－]라[-ー－]|[-ー－]라[-ー－]우|우[-ー－]이[-ー－]|이[-ー－]|야푸|후)(?=\\s|$)"
+    },
+    "function": {
+      "name": "entity.name.function.usagi",
+      "match": "유후+"
+    },
+    "variable": {
+      "name": "variable.other.usagi",
+      "match": "푸루+"
+    },
+    "number": {
+      "name": "constant.numeric.usagi",
+      "match": "우(?:루+|라*)"
+    }
+  }
+}

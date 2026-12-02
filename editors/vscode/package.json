@@ -1,0 +1,33 @@
+{
+  "name": "usagi-lang",
+  "displayName": "UsagiLang (우사기랭)",
+  "description": "우사기랭(.usagi) 키워드 색칠, 야하핫 블록 접기와 자동 들여쓰기",
+  "version": "1.1.0",
+  "publisher": "gksruf22",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gksruf22/usagi-lang"
+  },
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "usagi",
+        "aliases": ["UsagiLang", "우사기랭"],
+        "extensions": [".usagi"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "usagi",
+        "scopeName": "source.usagi",
+        "path": "./syntaxes/usagi.tmLanguage.json"
+      }
+    ]
+  }
+}
