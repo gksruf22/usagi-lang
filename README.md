@@ -577,6 +577,9 @@ GitHub Actions가 push할 때마다 Ubuntu·Windows·macOS × Python 3.10·3.13�
 - [manga-game.com: 우사기어 일람표](https://manga-game.com/tiikawa-usagi/)
 - [zawatto: 우사기어 일람](https://zawatto.com/meme/usagi-go/)
 - [chiikawabiyori: 우사기 해설](https://chiikawabiyori.com/articles/usagi-character-complete-guide-2026)
+- [YouTube 붐따: 우사기 모음집](https://www.youtube.com/watch?v=_StPf8piYqU)
+- [YouTube 붐따: 우사기 모음집 2](https://www.youtube.com/watch?v=phWuGnkPwRo)
+- [YouTube 붐따: 우사기 모음집 3](https://www.youtube.com/watch?v=OBo29cxWk5o)
 
 ---
 
