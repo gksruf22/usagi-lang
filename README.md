@@ -16,7 +16,7 @@ $ usagi examples/step1/hi.usagi
 Hi
 ```
 
-<!-- TODO: 실행 화면 GIF 또는 스크린샷 추가 -->
+![변환기로 "우사기"를 출력하는 우사기랭 코드를 만들고, 그 코드를 실행하는 화면](docs/images/demo.gif)
 
 > **현재 상태: 8단계 (v0.3.0)**
 > 메인 블록, 정수, 변수, 사칙연산, 비교, 조건문, 반복문, 함수와 재귀, 배열(메모리 블록), 포인터(변수의 주소 포함), 문자열 입출력, 정수 입력, 숫자·글자 출력, 주석을 지원합니다. 텍스트를 우사기랭 코드로 바꿔 주는 변환기가 있습니다.
@@ -130,13 +130,7 @@ usagi [옵션] 파일.usagi
 우사기는 사람 말을 하지 않으므로, 모든 에러는 `하아?`로만 나타납니다.
 이유가 궁금하면 `--unusagi`를 붙이세요.
 
-```
-$ usagi bad.usagi
-하아?
-
-$ usagi --unusagi bad.usagi
-[2번째 줄] 알 수 없는 단어: 우라루
-```
+![사람 말 "안녕"이 섞인 프로그램을 실행하면 하아?만 나오고, --unusagi를 붙이면 "[2번째 줄] 알 수 없는 단어: 안녕"이 나오는 화면](docs/images/error.gif)
 
 에러는 표준 에러(stderr)로 출력되고, 종료 코드는 1입니다. (`Ctrl + C`로 멈추면 130)
 
@@ -437,6 +431,8 @@ $ echo "우사기" | usagi examples/step7/reverse.usagi
 
 `examples/` 폴더에 단계별로 나뉘어 있습니다 (`step1/`, `step2/` …). 각 예제의 기대 출력은 같은 이름의 `.out` 파일, 입력은 `.in` 파일입니다.
 
+![재귀 팩토리얼 예제 코드를 보고, 20을 입력해 2432902008176640000을 출력하는 화면](docs/images/factorial.gif)
+
 | 파일 | 내용 | 출력 |
 | --- | --- | --- |
 | [hi.usagi](examples/step1/hi.usagi) | 글자 출력 | `Hi` |
@@ -549,6 +545,8 @@ pytest
 | `tests/test_examples.py` | `examples/`의 모든 예제 출력이 `.out`과 같은지 (`.in`이 있으면 입력으로 넣음) |
 
 GitHub Actions가 push할 때마다 Ubuntu·Windows·macOS × Python 3.10·3.13에서 테스트를 실행합니다. ([.github/workflows/test.yml](.github/workflows/test.yml))
+
+README의 실행 화면 GIF는 [VHS](https://github.com/charmbracelet/vhs)로 만들었습니다. 대본은 `docs/*.tape`에 있고, 저장소 폴더에서 `vhs docs/demo.tape`처럼 실행하면 `docs/images/`에 다시 만들어집니다. (`.venv`에 설치되어 있어야 하고, 글꼴은 D2Coding)
 
 변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
 
