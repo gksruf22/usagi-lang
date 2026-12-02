@@ -6,17 +6,22 @@ import threading
 
 from usagi.environment import Environment
 from usagi.errors import UsagiError
+from usagi.memory import Block, Pointer
 from usagi.nodes import (
     Add,
+    Alloc,
     Assign,
     Break,
     Call,
     Continue,
+    Deref,
     Divide,
     Equal,
+    Free,
     Greater,
     If,
     InputInt,
+    InputStr,
     Less,
     Modulo,
     Multiply,
@@ -25,7 +30,9 @@ from usagi.nodes import (
     Print,
     PrintChar,
     PrintNoNewline,
+    PrintStr,
     Return,
+    SetCell,
     Variable,
     While,
 )
@@ -95,11 +102,29 @@ def to_int(condition):
     return 1 if condition else 0
 
 def number_text(value, line):
-    # 파이썬은 4300자리가 넘는 정수를 글자로 바꾸지 않는다 (ValueError)
+    # 포인터는 <블록 3 + 1> 형식. 파이썬은 4300자리가 넘는 정수를 글자로 바꾸지 않는다 (ValueError)
     try:
         return str(value)
     except ValueError:
         raise UsagiError("출력하기에 너무 큰 수", line)
+
+def check_not_pointer(left, right, line):
+    if isinstance(left, Pointer) or isinstance(right, Pointer):
+        raise UsagiError("포인터는 곱하거나 나눌 수 없음", line)
+
+def check_comparable(left, right, line):
+    if isinstance(left, Pointer) or isinstance(right, Pointer):
+        raise UsagiError("포인터는 크기를 비교할 수 없음", line)
+
+def add(left, right, line):
+    # 포인터 + 정수는 같은 블록 안에서 칸을 옮긴다
+    if isinstance(left, Pointer) and isinstance(right, Pointer):
+        raise UsagiError("포인터끼리 더할 수 없음", line)
+    if isinstance(left, Pointer):
+        return left.moved(right)
+    if isinstance(right, Pointer):
+        return right.moved(left)
+    return left + right
 
 def c_divide(left, right):
     # 나눗셈: 몫을 0 쪽으로 버린다. python의 //는 내림이기에 직접 계산
@@ -120,6 +145,7 @@ class Interpreter:
         self.steps = 0
         self.functions = {}
         self.depth = 0 # 지금 함수 호출이 몇 겹 쌓였는지
+        self.block_count = 0 # 지금까지 만든 블록 수 (블록 번호)
 
     # 프로그램과 함수
     def run(self, program):
@@ -209,6 +235,26 @@ class Interpreter:
         elif isinstance(node, Call):
             self.call(node) # 돌려받은 값은 버린다
 
+        elif isinstance(node, SetCell):
+            pointer = self.need_pointer(self.evaluate(node.address), node.line)
+            pointer.write(self.evaluate(node.expr), node.line)
+
+        elif isinstance(node, Free):
+            value = self.evaluate(node.expr)
+            if value != 0: # 빈 포인터 해제는 아무것도 하지 않는다 (C의 free(NULL))
+                if not isinstance(value, Pointer):
+                    raise UsagiError(f"포인터가 아닌 값을 해제함: {number_text(value, node.line)}", node.line)
+                value.block.free(value.offset, node.line)
+
+        elif isinstance(node, InputStr):
+            self.env.set(node.index, self.read_string())
+
+        elif isinstance(node, PrintStr):
+            pointer = self.need_pointer(self.evaluate(node.expr), node.line)
+            while (code := pointer.read(node.line)) != 0:
+                self.write(self.to_char(code, node.line))
+                pointer = pointer.moved(1)
+
         else:
             # 파서가 만들지 않는 노드가 들어온 경우 (인터프리터 버그)
             raise UsagiError(f"실행할 수 없는 문장: {type(node).__name__}", node.line)
@@ -224,22 +270,25 @@ class Interpreter:
         if isinstance(node, Multiply):
             left = self.evaluate(node.left)
             right = self.evaluate(node.right)
+            check_not_pointer(left, right, node.line)
             return left * right
 
         if isinstance(node, Add):
             left = self.evaluate(node.left)
             right = self.evaluate(node.right)
-            return left + right
+            return add(left, right, node.line)
 
         if isinstance(node, Divide):
             left = self.evaluate(node.left)
             right = self.evaluate(node.right)
+            check_not_pointer(left, right, node.line)
             self.check_not_zero(right, node.line)
             return c_divide(left, right)
 
         if isinstance(node, Modulo):
             left = self.evaluate(node.left)
             right = self.evaluate(node.right)
+            check_not_pointer(left, right, node.line)
             self.check_not_zero(right, node.line)
             return c_modulo(left, right)
 
@@ -247,10 +296,14 @@ class Interpreter:
             return to_int(self.evaluate(node.left) == self.evaluate(node.right))
 
         if isinstance(node, Greater):
-            return to_int(self.evaluate(node.left) > self.evaluate(node.right))
+            left, right = self.evaluate(node.left), self.evaluate(node.right)
+            check_comparable(left, right, node.line)
+            return to_int(left > right)
 
         if isinstance(node, Less):
-            return to_int(self.evaluate(node.left) < self.evaluate(node.right))
+            left, right = self.evaluate(node.left), self.evaluate(node.right)
+            check_comparable(left, right, node.line)
+            return to_int(left < right)
 
         if isinstance(node, Not):
             return to_int(not is_true(self.evaluate(node.expr)))
@@ -258,8 +311,40 @@ class Interpreter:
         if isinstance(node, Call):
             return self.call(node)
 
+        if isinstance(node, Alloc):
+            return self.alloc(self.evaluate(node.size), node.line)
+
+        if isinstance(node, Deref):
+            return self.need_pointer(self.evaluate(node.address), node.line).read(node.line)
+
         # 파서가 만들지 않는 노드가 들어온 경우 (인터프리터 버그)
         raise UsagiError(f"계산할 수 없는 식: {type(node).__name__}", node.line)
+
+    # 메모리
+    def alloc(self, size, line):
+        if isinstance(size, Pointer) or size < 1:
+            raise UsagiError("블록의 칸 수는 1 이상의 정수여야 함", line)
+        self.block_count += 1
+        return Pointer(Block(self.block_count, size), 0)
+
+    def need_pointer(self, value, line):
+        # 주소를 따라가려면 포인터여야 한다
+        if isinstance(value, Pointer):
+            return value
+        if value == 0:
+            raise UsagiError("빈 포인터(우)를 따라감", line)
+        raise UsagiError(f"포인터가 아닌 값을 따라감: {number_text(value, line)}", line)
+
+    def read_string(self):
+        # 한 줄을 글자 번호 블록으로 (끝에 0). 더 읽을 입력이 없으면 빈 포인터
+        text = self.inp.readline()
+        if text == "":
+            return 0
+        text = text.rstrip("\r\n")
+        pointer = self.alloc(len(text) + 1, None)
+        for offset, char in enumerate(text):
+            pointer.block.cells[offset] = ord(char)
+        return pointer
 
     # 도우미
     def count_step(self, line):
@@ -287,6 +372,8 @@ class Interpreter:
             raise UsagiError("정수 입력이 너무 김", line)
 
     def to_char(self, code, line):
+        if isinstance(code, Pointer):
+            raise UsagiError("포인터는 글자로 출력할 수 없음", line)
         if code < MIN_CHAR_CODE or code > MAX_CHAR_CODE:
             raise UsagiError(f"출력할 수 없는 문자 코드: {number_text(code, line)}", line)
         if SURROGATE_START <= code <= SURROGATE_END:
