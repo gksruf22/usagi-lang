@@ -7,18 +7,22 @@ import pytest
 from usagi.errors import UsagiError
 from usagi.keywords import (
     ADD,
+    ALLOC,
     ARGUMENT,
     ASSIGN,
     BLOCK_END,
     BREAK,
     CONTINUE,
+    DEREF,
     DIVIDE,
     ELSE,
     EQUAL,
+    FREE,
     FUNCTION,
     GREATER,
     IF,
     INPUT_INT,
+    INPUT_STR,
     LESS,
     MAIN,
     MODULO,
@@ -28,6 +32,7 @@ from usagi.keywords import (
     PRINT,
     PRINT_CHAR,
     PRINT_NO_NEWLINE,
+    PRINT_STR,
     RETURN,
     VARIABLE,
     WHILE,
@@ -324,6 +329,47 @@ def test_함수_정의_호출_반환_토큰():
     ],
 )
 def test_6단계_알수없는단어(word):
+    with pytest.raises(UsagiError) as info:
+        tokenize(f"미야아아\n야하 {word}")
+    assert info.value.line == 2
+    assert word in info.value.message
+
+
+# 7단계: 메모리, 배열, 문자열
+
+@pytest.mark.parametrize(
+    "word, kind",
+    [
+        ("츠츠우라우라", ALLOC),
+        ("야다", FREE),
+        ("야푸", DEREF),
+        ("우아", INPUT_STR),
+        ("야하야하야하", PRINT_STR),
+    ],
+)
+def test_7단계_키워드(word, kind):
+    assert kinds(tokenize(word)) == [kind, NEWLINE]
+
+
+def test_우_푸가_들어간_7단계_키워드는_자르지_않음():
+    # 츠츠우라우라·우아는 '우'를, 야푸는 '푸'를 품고 있지만 키워드 표를 먼저 확인한다
+    tokens = tokenize("푸루 흐응 츠츠우라우라 우라라\n야푸 푸루 흐응 우아")
+    assert kinds(tokens) == [
+        VARIABLE, ASSIGN, ALLOC, NUMBER, NEWLINE,
+        DEREF, VARIABLE, ASSIGN, INPUT_STR, NEWLINE,
+    ]
+
+
+@pytest.mark.parametrize(
+    "word",
+    [
+        "츠츠우라",       # 키워드가 잘림
+        "야푸푸루",       # 야푸에 변수를 붙여 씀
+        "야하야하",       # 야하가 두 번
+        "우아우라",       # 우아에 숫자를 붙여 씀
+    ],
+)
+def test_7단계_알수없는단어(word):
     with pytest.raises(UsagiError) as info:
         tokenize(f"미야아아\n야하 {word}")
     assert info.value.line == 2

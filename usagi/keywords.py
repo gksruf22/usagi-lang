@@ -35,6 +35,13 @@ FUNCTION = "FUNCTION" # 함수 번호 (정의와 호출에 같이 씀)
 ARGUMENT = "ARGUMENT" # 인자 앞에 붙는 후
 RETURN = "RETURN" # 반환
 
+# 7단계
+ALLOC = "ALLOC" # 블록 만들기
+FREE = "FREE" # 블록 해제
+DEREF = "DEREF" # 주소 따라가기 (역참조)
+INPUT_STR = "INPUT_STR" # 문자열 입력
+PRINT_STR = "PRINT_STR" # 문자열 출력
+
 # 2. 키워드 철자
 
 MAIN_WORD = "미야아아"
@@ -50,6 +57,11 @@ BREAK_WORD = "하아아앗!"
 CONTINUE_WORD = "으핫!"
 ARGUMENT_WORD = "후"
 RETURN_WORD = "야아아앗!"
+ALLOC_WORD = "츠츠우라우라"
+FREE_WORD = "야다"
+DEREF_WORD = "야푸"
+INPUT_STR_WORD = "우아"
+PRINT_STR_WORD = "야하야하야하"
 
 # 3. 키워드 표
 
@@ -74,6 +86,11 @@ KEYWORDS = {
     CONTINUE_WORD: CONTINUE,
     ARGUMENT_WORD: ARGUMENT,
     RETURN_WORD: RETURN,
+    ALLOC_WORD: ALLOC,
+    FREE_WORD: FREE,
+    DEREF_WORD: DEREF,
+    INPUT_STR_WORD: INPUT_STR,
+    PRINT_STR_WORD: PRINT_STR,
 }
 
 # 4. 정수와 변수를 만드는 글자(lexer가 글자 수를 셀 때 쓴다)
