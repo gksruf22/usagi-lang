@@ -4,15 +4,19 @@ import argparse
 import os
 import sys
 
+from usagi.converter import convert
 from usagi.errors import REACTION, UsagiError
 from usagi.interpreter import DEFAULT_MAX_STEPS, run
 from usagi.lexer import read_source, tokenize
 from usagi.parser import parse
 
+CONVERT_COMMAND = "convert"
+
 def build_arg_parser():
     arg_parser = argparse.ArgumentParser(
         prog="usagi",
         description="usagi lang interpreter",
+        epilog=f'텍스트를 출력하는 우사기랭 코드 만들기: usagi {CONVERT_COMMAND} "텍스트"',
     )
     arg_parser.add_argument("file", help="실행할 .usagi 파일")
     arg_parser.add_argument(
@@ -38,6 +42,19 @@ def build_arg_parser():
     )
     return arg_parser
 
+def build_convert_parser():
+    arg_parser = argparse.ArgumentParser(
+        prog=f"usagi {CONVERT_COMMAND}",
+        description="텍스트를 출력하는 우사기랭 코드를 만든다.",
+    )
+    arg_parser.add_argument("text", help="출력할 텍스트")
+    arg_parser.add_argument(
+        "--unusagi",
+        action="store_true",
+        help="에러가 나면 설명을 보여준다.",
+    )
+    return arg_parser
+
 def positive_int(text):
     value = int(text) if text.isdigit() else 0
     if value < 1:
@@ -50,12 +67,18 @@ def setup_output():
             stream.reconfigure(encoding="utf-8")
 
 def main(argv=None):
-    args = build_arg_parser().parse_args(argv)
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == [CONVERT_COMMAND]:
+        args = build_convert_parser().parse_args(argv[1:])
+        work = lambda: sys.stdout.write(convert(args.text))
+    else:
+        args = build_arg_parser().parse_args(argv)
+        work = lambda: execute(args)
     setup_output()
 
     # 사용자에게 Traceback을 보이지 않도록 파이썬 예외도 우사기랭 에러로 바꾼다
     try:
-        execute(args)
+        work()
         sys.stdout.flush()  # 출력 파이프가 끊겼으면 여기서 알 수 있다
         return 0
     except UsagiError as error:

@@ -100,6 +100,20 @@ def test_max_steps_잘못된값(tmp_path):
         assert "Traceback" not in result.stderr
 
 
+# 5단계: 변환기
+
+def test_convert(tmp_path):
+    result = usagi("convert", "안녕")
+    assert result.returncode == 0
+    path = write_source(tmp_path, result.stdout)
+    assert usagi(path).stdout == "안녕"
+
+def test_convert_텍스트_없음():
+    result = usagi("convert")
+    assert result.returncode == 2  # argparse 사용법 에러
+    assert "Traceback" not in result.stderr
+
+
 # 파이썬 예외 → 우사기랭 에러 (Traceback을 보이지 않음)
 
 ON_WINDOWS = sys.platform == "win32"

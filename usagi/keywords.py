@@ -39,6 +39,8 @@ RETURN = "RETURN" # 반환
 
 MAIN_WORD = "미야아아"
 BLOCK_END_WORD = "야하핫"
+PRINT_CHAR_WORD = "루루루루루"
+ADD_WORD = "이야"
 ASSIGN_WORD = "흐응"
 INPUT_INT_WORD = "쥬르리"
 IF_WORD = "하?"
@@ -56,10 +58,10 @@ KEYWORDS = {
     BLOCK_END_WORD: BLOCK_END,
     "야하": PRINT,
     "야핫": PRINT_NO_NEWLINE,
-    "루루루루루": PRINT_CHAR,
+    PRINT_CHAR_WORD: PRINT_CHAR,
     ASSIGN_WORD: ASSIGN,
     INPUT_INT_WORD: INPUT_INT,
-    "이야": ADD,
+    ADD_WORD: ADD,
     "핫": MODULO,
     "우나": EQUAL,
     "우-라-": GREATER,
