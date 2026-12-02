@@ -3,6 +3,7 @@
 from usagi.errors import UsagiError
 from usagi.keywords import (
     ADD,
+    ADDRESS,
     ALLOC,
     ARGUMENT,
     ARGUMENT_WORD,
@@ -44,6 +45,7 @@ from usagi.keywords import (
 )
 from usagi.nodes import (
     Add,
+    Address,
     Alloc,
     Assign,
     Break,
@@ -74,7 +76,7 @@ from usagi.nodes import (
     While,
 )
 
-VALUE_KINDS = (NUMBER, VARIABLE, FUNCTION, ALLOC, DEREF)
+VALUE_KINDS = (NUMBER, VARIABLE, FUNCTION, ALLOC, DEREF, ADDRESS)
 
 # 비교 토큰 종류 → 만들 노드
 COMPARISONS = {
@@ -414,6 +416,14 @@ class Parser:
         if token is not None and token.kind == DEREF:
             self.advance()
             return Deref(self.parse_sum(token, "따라갈 주소가 없음"), token.line)
+
+        if token is not None and token.kind == ADDRESS:
+            self.advance()
+            message = "주소를 얻을 곳은 변수 하나여야 함"
+            target = self.expect(VARIABLE, message, token.line)
+            if self.peek_kind() == DIVIDE: # 푸루우라처럼 붙여 쓴 경우
+                raise UsagiError(message, token.line)
+            return Address(target.value, token.line)
  
         raise UsagiError(missing_message, owner.line)
 

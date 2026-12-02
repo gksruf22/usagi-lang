@@ -77,6 +77,11 @@ class Deref:
     address: object # 주소 식
     line: int
 
+@dataclass
+class Address:
+    index: int # 주소를 얻을 변수 번호
+    line: int
+
 # 문장
 
 @dataclass

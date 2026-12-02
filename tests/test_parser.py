@@ -6,6 +6,7 @@ from usagi.errors import UsagiError
 from usagi.lexer import tokenize
 from usagi.nodes import (
     Add,
+    Address,
     Alloc,
     Assign,
     Break,
@@ -531,3 +532,34 @@ def test_7단계_문법에러(line_text, message):
         body_of(line_text)
     assert info.value.line == 2
     assert info.value.message == message
+
+
+# 8단계: 변수의 주소
+
+def test_주소는_변수_하나():
+    [statement] = body_of("푸루루 흐응 이- 푸루 이야 우라")
+    assert statement == Assign(2, Add(Address(1, 2), Number(1, 2), 2), 2)
+
+def test_주소를_인자로_넘기기():
+    program = parse_source("유후 우라라\n야하핫\n미야아아\n유후 후 이- 푸루 후 이- 푸루루\n야하핫")
+    assert program.main.body == [Call(1, [Address(1, 4), Address(2, 4)], 4)]
+
+def test_야푸_이_는_변수_그대로():
+    [statement] = body_of("야하 야푸 이- 푸루")
+    assert statement == Print(Deref(Address(1, 2), 2), 2)
+
+@pytest.mark.parametrize(
+    "line_text",
+    [
+        "야하 이-",
+        "야하 이- 우라",
+        "야하 이- 이- 푸루",
+        "야하 이- 푸루우라",
+        "야하 이- 유후",
+    ],
+)
+def test_8단계_문법에러(line_text):
+    with pytest.raises(UsagiError) as info:
+        body_of(line_text)
+    assert info.value.line == 2
+    assert info.value.message == "주소를 얻을 곳은 변수 하나여야 함"
