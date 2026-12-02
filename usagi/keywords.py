@@ -42,6 +42,9 @@ DEREF = "DEREF" # 주소 따라가기 (역참조)
 INPUT_STR = "INPUT_STR" # 문자열 입력
 PRINT_STR = "PRINT_STR" # 문자열 출력
 
+# 8단계
+ADDRESS = "ADDRESS" # 변수의 주소
+
 # 2. 키워드 철자
 
 MAIN_WORD = "미야아아"
@@ -62,6 +65,7 @@ FREE_WORD = "야다"
 DEREF_WORD = "야푸"
 INPUT_STR_WORD = "우아"
 PRINT_STR_WORD = "야하야하야하"
+ADDRESS_WORD = "이-"
 
 # 3. 키워드 표
 
@@ -91,6 +95,7 @@ KEYWORDS = {
     DEREF_WORD: DEREF,
     INPUT_STR_WORD: INPUT_STR,
     PRINT_STR_WORD: PRINT_STR,
+    ADDRESS_WORD: ADDRESS,
 }
 
 # 4. 정수와 변수를 만드는 글자(lexer가 글자 수를 셀 때 쓴다)

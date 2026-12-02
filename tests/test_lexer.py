@@ -7,6 +7,7 @@ import pytest
 from usagi.errors import UsagiError
 from usagi.keywords import (
     ADD,
+    ADDRESS,
     ALLOC,
     ARGUMENT,
     ASSIGN,
@@ -370,6 +371,33 @@ def test_우_푸가_들어간_7단계_키워드는_자르지_않음():
     ],
 )
 def test_7단계_알수없는단어(word):
+    with pytest.raises(UsagiError) as info:
+        tokenize(f"미야아아\n야하 {word}")
+    assert info.value.line == 2
+    assert word in info.value.message
+
+
+# 8단계: 변수의 주소
+
+@pytest.mark.parametrize("word", ["이-", "이ー", "이－"])  # 장음 부호, 전각 하이픈도 같은 키워드
+def test_주소_키워드(word):
+    assert kinds(tokenize(word)) == [ADDRESS, NEWLINE]
+
+
+def test_주소_토큰():
+    tokens = tokenize("유후 후 이- 푸루 후 이- 푸루루")
+    assert kinds(tokens) == [FUNCTION, ARGUMENT, ADDRESS, VARIABLE, ARGUMENT, ADDRESS, VARIABLE, NEWLINE]
+
+
+@pytest.mark.parametrize(
+    "word",
+    [
+        "이-푸루",   # 변수를 붙여 씀
+        "이",        # -가 빠짐
+        "이--",      # -가 두 개
+    ],
+)
+def test_8단계_알수없는단어(word):
     with pytest.raises(UsagiError) as info:
         tokenize(f"미야아아\n야하 {word}")
     assert info.value.line == 2
