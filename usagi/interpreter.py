@@ -6,9 +6,11 @@ import threading
 
 from usagi.environment import Environment
 from usagi.errors import UsagiError
+from usagi.keywords import MAIN_WORD
 from usagi.memory import Block, Pointer
 from usagi.nodes import (
     Add,
+    Address,
     Alloc,
     Assign,
     Break,
@@ -140,7 +142,7 @@ class Interpreter:
     def __init__(self, out=None, inp=None, max_steps=DEFAULT_MAX_STEPS):
         self.out = out if out is not None else sys.stdout
         self.inp = inp if inp is not None else sys.stdin
-        self.env = Environment()
+        self.env = Environment(MAIN_WORD)
         self.max_steps = max_steps
         self.steps = 0
         self.functions = {}
@@ -163,7 +165,8 @@ class Interpreter:
             raise UsagiError(f"함수 호출 깊이 제한({MAX_CALL_DEPTH})을 넘음", node.line)
 
         # 호출마다 새 변수 저장소: 1번부터 인자, 그다음 번호부터 지역 변수
-        env = Environment()
+        function = self.functions[node.index]
+        env = Environment(function.name)
         for index, value in enumerate(args, start=1):
             env.set(index, value)
 
@@ -171,11 +174,12 @@ class Interpreter:
         self.env = env
         self.depth += 1
         try:
-            self.execute_block(self.functions[node.index].body)
+            self.execute_block(function.body)
             return 0 # 반환 없이 끝나면 0
         except ReturnValue as result:
             return result.value
         finally:
+            env.freed = True # 이 함수의 변수를 가리키는 포인터는 이제 쓸 수 없다
             self.env = caller_env
             self.depth -= 1
 
@@ -313,6 +317,9 @@ class Interpreter:
 
         if isinstance(node, Alloc):
             return self.alloc(self.evaluate(node.size), node.line)
+
+        if isinstance(node, Address):
+            return Pointer(self.env, node.index - 1) # n번 변수 = n번째 칸
 
         if isinstance(node, Deref):
             return self.need_pointer(self.evaluate(node.address), node.line).read(node.line)

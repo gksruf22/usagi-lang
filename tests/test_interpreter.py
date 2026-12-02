@@ -701,3 +701,98 @@ def test_7단계_실행에러(lines, message):
         run_source(main(*lines))
     assert info.value.line == len(lines) + 1
     assert info.value.message == message
+
+
+# 8단계: 변수의 주소
+
+SWAP = (
+    "유후 우라라\n"
+    "  푸루루루 흐응 야푸 푸루\n"
+    "  야푸 푸루 흐응 야푸 푸루루\n"
+    "  야푸 푸루루 흐응 푸루루루\n"
+    "야하핫\n"
+)
+
+def test_포인터로_두_변수_바꾸기():
+    source = SWAP + main("푸루 흐응 우라", "푸루루 흐응 우라라", "유후 후 이- 푸루 후 이- 푸루루", "야하 푸루", "야하 푸루루")
+    assert run_source(source) == "2\n1\n"
+
+def test_변수_포인터로_읽고_쓰기():
+    source = main(
+        "푸루 흐응 우라라라",
+        "푸루루 흐응 이- 푸루",
+        "야푸 푸루루 흐응 우라라 야푸 푸루루",     # 푸루 = 2 × 푸루 (야푸를 뒤에)
+        "야하 푸루",
+    )
+    assert run_source(source) == "6\n"
+
+def test_변수_블록의_다음_칸은_다음_변수():
+    source = main(
+        f"푸루루루 흐응 {num(7)}",
+        "푸루 흐응 이- 푸루 이야 우라라",          # 푸루루루를 가리킴
+        "야하 야푸 푸루",
+        "야푸 푸루 이야 우루 흐응 우라",           # 푸루루 = 1
+        "야하 푸루루",
+    )
+    assert run_source(source) == "7\n1\n"
+
+def test_변수_포인터_비교와_출력():
+    source = (
+        "유후 우라\n"
+        "  야하 이- 푸루루\n"
+        "야하핫\n"
+    ) + main(
+        "푸루 흐응 이- 푸루루",
+        "야하 푸루 우나 이- 푸루루",
+        "야하 푸루 우나 이- 푸루",
+        "야하 푸루",
+        "유후 후 우",
+    )
+    assert run_source(source) == "1\n0\n<미야아아의 2번 변수>\n<유후의 2번 변수>\n"
+
+def test_재귀에서_바깥_호출의_변수에_더하기():
+    # 1번 함수(n, 합계 주소): 합계에 n, n-1, …, 1을 더한다
+    source = (
+        "유후 우라라\n"
+        "  하? 푸루 우나 우\n"
+        "    야아아앗!\n"
+        "  야하핫\n"
+        "  야푸 푸루루 흐응 푸루 이야 야푸 푸루루\n"
+        "  유후 후 푸루 이야 우루 후 푸루루\n"
+        "야하핫\n"
+    ) + main("푸루 흐응 우", f"유후 후 {num(10)} 후 이- 푸루", "야하 푸루")
+    assert run_source(source) == "55\n"
+
+def test_함수_안에서_만든_블록은_함수가_끝나도_남음():
+    source = (
+        "유후 우\n"
+        "  푸루 흐응 츠츠우라우라 우라\n"
+        f"  야푸 푸루 흐응 {num(4)}\n"
+        "  야아아앗! 푸루\n"
+        "야하핫\n"
+    ) + main("야하 야푸 유후")
+    assert run_source(source) == "4\n"
+
+DANGLING = (
+    "유후 우\n"
+    "  푸루 흐응 우라\n"
+    "  야아아앗! 이- 푸루\n"
+    "야하핫\n"
+)
+
+@pytest.mark.parametrize(
+    "source, line, message",
+    [
+        (DANGLING + main("야하 야푸 유후"), 6, "이미 끝난 함수의 변수에 접근함"),
+        (DANGLING + main("푸루 흐응 유후", "야푸 푸루 흐응 우"), 7, "이미 끝난 함수의 변수에 접근함"),
+        (main("푸루 흐응 우라", "야하 야푸 이- 푸루 이야 우루"), 3, "푸루보다 앞의 변수에 접근함"),
+        (main("야하 야푸 이- 푸루루"), 2, "아직 값을 넣지 않은 변수: 푸루루"),
+        (main("야다 이- 푸루"), 2, "츠츠우라우라로 만든 블록이 아님"),
+        (main("푸루 흐응 우", "야하 이- 푸루 우라라"), 3, "포인터는 곱하거나 나눌 수 없음"),
+    ],
+)
+def test_8단계_실행에러(source, line, message):
+    with pytest.raises(UsagiError) as info:
+        run_source(source)
+    assert info.value.line == line
+    assert info.value.message == message

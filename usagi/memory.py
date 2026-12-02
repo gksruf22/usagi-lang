@@ -25,6 +25,9 @@ class Block:
         self.check(offset, line)
         self.cells[offset] = value
 
+    def describe(self, offset):
+        return f"<블록 {self.number} + {offset}>"
+
     def free(self, offset, line):
         if self.freed:
             raise UsagiError("이미 해제한 블록을 또 해제함", line)
@@ -33,7 +36,8 @@ class Block:
         self.freed = True
 
 class Pointer:
-    """몇 번 블록의 몇 번째 칸. 정수와 다른 종류의 값이다"""
+    """몇 번 블록의 몇 번째 칸. 정수와 다른 종류의 값이다.
+    block은 츠츠우라우라로 만든 Block이거나, 8단계의 변수 블록(Environment)이다"""
 
     __slots__ = ("block", "offset")
 
@@ -58,6 +62,6 @@ class Pointer:
         return hash((id(self.block), self.offset))
 
     def __str__(self):
-        return f"<블록 {self.block.number} + {self.offset}>"
+        return self.block.describe(self.offset)
 
     __repr__ = __str__
