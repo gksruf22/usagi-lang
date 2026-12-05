@@ -630,6 +630,13 @@ README의 실행 화면 GIF는 [VHS](https://github.com/charmbracelet/vhs)로 �
 - [YouTube 붐따: 우사기 모음집 2](https://www.youtube.com/watch?v=phWuGnkPwRo)
 - [YouTube 붐따: 우사기 모음집 3](https://www.youtube.com/watch?v=OBo29cxWk5o)
 
+**도구와 형식** (코드를 가져오지 않고 형식·사용법만 참고)
+
+- [VHS](https://github.com/charmbracelet/vhs): 실행 화면 GIF 제작 (`docs/*.tape`)
+- [VS Code 공식 문서: Syntax Highlight Guide](https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide), [Language Configuration Guide](https://code.visualstudio.com/api/language-extensions/language-configuration-guide): VS Code 확장의 `package.json`, `language-configuration.json` 형식
+- [TextMate 매뉴얼: Language Grammars](https://macromates.com/manual/en/language_grammars): 색칠 규칙 파일 `usagi.tmLanguage.json`의 형식
+- [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/): `CHANGELOG.md` 작성 형식
+
 ---
 
 ## AI 활용 고지
