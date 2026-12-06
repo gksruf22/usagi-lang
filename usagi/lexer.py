@@ -3,7 +3,7 @@
 
 import os
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from usagi.errors import UsagiError
 from usagi.keywords import (
@@ -24,6 +24,8 @@ from usagi.keywords import (
 )
 
 
+TAB_SIZE = 4 # 들여쓰기의 탭 하나 = 공백 4칸
+
 # 비슷하게 생긴 기호 통일
 SYMBOL_REPLACEMENTS = {
     "ー": "-",   # 일본어 장음 부호
@@ -40,6 +42,8 @@ class Token:
     kind: str # 토큰 종류 이름(keywords.py의 상수)
     value: object # 정수 토큰이면 그 숫자. 변수·함수 토큰이면 번호, 아니면 None
     line: int # 몇 번째 줄에서 나왔는지
+    # 줄의 들여쓰기 칸 수 (탭 = 4칸). 블록 끝 에러 위치를 찾을 때만 쓴다 (9단계)
+    indent: int = field(default=0, compare=False, repr=False)
 
 def read_source(path):
     try:
@@ -171,8 +175,12 @@ def tokenize(source):
         words = line.split()
 
         # 6. 단어마다 토큰 만들기
+        expanded = raw_line.expandtabs(TAB_SIZE)
+        indent = len(expanded) - len(expanded.lstrip())
         for word in words:
-            tokens.extend(make_tokens(word, line_number))
+            for token in make_tokens(word, line_number):
+                token.indent = indent
+                tokens.append(token)
 
         # 7. 줄이 끝났다는 표시
         tokens.append(Token(NEWLINE, None, line_number))

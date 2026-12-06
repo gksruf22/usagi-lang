@@ -87,6 +87,11 @@ def test_들여쓰기_탭_공백여러칸():
     tokens = tokenize("\t  야하   우라\t\t우라라  ")
     assert kinds(tokens) == [PRINT, NUMBER, NUMBER, NEWLINE]
 
+def test_들여쓰기_칸_수():
+    # 탭은 4칸. 블록 끝 에러 위치를 찾을 때만 쓰고, 토큰 비교에는 영향 없음
+    tokens = tokenize("미야아아\n  야하 우라\n\t야하핫")
+    assert [t.indent for t in tokens if t.kind != NEWLINE] == [0, 2, 2, 4]
+
 # 정규화
 @pytest.mark.parametrize(
     "before, after",
