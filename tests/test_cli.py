@@ -80,6 +80,13 @@ def test_정수_입력(tmp_path):
     assert result.stdout == "7\n"
     assert result.returncode == 0
 
+def test_trace(tmp_path):
+    path = write_source(tmp_path, "미야아아\n푸루 흐응 우라\n야하 푸루\n야하핫\n")
+    result = usagi("--trace", path)
+    assert result.stdout == "1\n"
+    assert result.stderr == "[2번째 줄] 미야아아:\n[3번째 줄] 미야아아: 푸루=1\n"
+    assert result.returncode == 0
+
 def test_max_steps_무한반복(tmp_path):
     path = write_source(tmp_path, "미야아아\n푸루야 우라\n야하핫\n야하핫\n")
     result = usagi("--unusagi", "--max-steps", "1000", path)

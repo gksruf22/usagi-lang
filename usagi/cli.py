@@ -35,6 +35,11 @@ def build_arg_parser():
         help="실행하지 않고 parser가 만든 AST만 보여준다",
     )
     arg_parser.add_argument(
+        "--trace",
+        action="store_true",
+        help="디버그 모드. 문장을 실행하기 전마다 줄 번호와 변수 값을 stderr에 보여준다.",
+    )
+    arg_parser.add_argument(
         "--max-steps",
         type=positive_int,
         default=DEFAULT_MAX_STEPS,
@@ -110,7 +115,7 @@ def execute(args):
         print(program)
         return
 
-    run(program, max_steps=args.max_steps)
+    run(program, max_steps=args.max_steps, trace=sys.stderr if args.trace else None)
 
 def report(error, args):
     # 에러 전까지의 출력을 먼저 내보내고 에러를 stderr에 쓴다
