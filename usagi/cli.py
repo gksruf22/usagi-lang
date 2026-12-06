@@ -10,6 +10,7 @@ from usagi.interpreter import DEFAULT_MAX_STEPS, run
 from usagi.lexer import read_source, tokenize
 from usagi.parser import parse
 from usagi.repl import repl
+from usagi.sound import ERROR, SUCCESS, play
 
 CONVERT_COMMAND = "convert"
 
@@ -40,6 +41,11 @@ def build_arg_parser():
         "--trace",
         action="store_true",
         help="디버그 모드. 문장을 실행하기 전마다 줄 번호와 변수 값을 stderr에 보여준다.",
+    )
+    arg_parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="소리를 끈다. (기본: 정상 실행이 끝나면 '우나', 에러가 나면 '하아' 소리)",
     )
     arg_parser.add_argument(
         "--max-steps",
@@ -87,6 +93,8 @@ def main(argv=None):
     try:
         work()
         sys.stdout.flush()  # 출력 파이프가 끊겼으면 여기서 알 수 있다
+        if wants_sound(args):
+            play(SUCCESS)
         return 0
     except (UsagiError, RecursionError, MemoryError) as error:
         return report(error, args)
@@ -128,6 +136,10 @@ def to_usagi_error(error):
         return UsagiError("메모리가 부족함")
     return error
 
+def wants_sound(args):
+    # 변환기(convert)는 프로그램 실행이 아니므로 소리를 내지 않는다
+    return hasattr(args, "quiet") and not args.quiet
+
 def report(error, args):
     # 에러 전까지의 출력을 먼저 내보내고 에러를 stderr에 쓴다
     error = to_usagi_error(error)
@@ -139,6 +151,8 @@ def report(error, args):
         print(error.explain(), file=sys.stderr)
     else:
         print(REACTION, file=sys.stderr)
+    if wants_sound(args):
+        play(ERROR)
     return 1
 
 def discard_stdout():

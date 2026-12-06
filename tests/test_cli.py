@@ -11,10 +11,14 @@ import pytest
 
 REPO_ROOT = Path(__file__).parent.parent
 
+def quiet(args):
+    # 테스트 중에는 실행 소리를 끈다 (변환기는 원래 소리가 없고 --quiet도 없음)
+    return args if args[:1] == ("convert",) else ("--quiet", *args)
+
 def usagi(*args, input_text=None):
-    """python -m usagi <args>"""
+    """python -m usagi --quiet <args>"""
     return subprocess.run(
-        [sys.executable, "-m", "usagi", *args],
+        [sys.executable, "-m", "usagi", *quiet(args)],
         cwd=REPO_ROOT,
         input=input_text,
         capture_output=True,
@@ -134,7 +138,7 @@ ON_WINDOWS = sys.platform == "win32"
 
 def popen_usagi(*args):
     return subprocess.Popen(
-        [sys.executable, "-m", "usagi", *args],
+        [sys.executable, "-m", "usagi", *quiet(args)],
         cwd=REPO_ROOT,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
