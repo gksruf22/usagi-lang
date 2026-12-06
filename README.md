@@ -698,7 +698,7 @@ README의 실행 화면 GIF는 [VHS](https://github.com/charmbracelet/vhs)로 �
 
 **실행 소리**
 
-- `usagi/sounds/una.wav`(우나), `usagi/sounds/haa.wav`(하아): 위의 YouTube 붐따 우사기 모음집 영상에서 소리를 잘라 WAV(모노, 44.1kHz)로 변환했습니다. 『치이카와』 애니메이션의 음성이며 저작권은 원저작자에게 있습니다.
+- `usagi/sounds/una.wav`(우나), `usagi/sounds/haa.wav`(하아): AniBox(애니박스) 공식 YouTube 채널의 『치이카와』 영상에서 소리를 잘라 WAV(모노, 44.1kHz)로 변환했습니다. 『치이카와』 애니메이션의 음성이며 저작권은 원저작자에게 있습니다.
 
 **참고한 도구와 형식**
 
