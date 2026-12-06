@@ -1,5 +1,7 @@
 # 우사기랭 (UsagiLang)
 
+<p align="center"><img src="docs/images/usagi.gif" width="240" alt="걸어가는 우사기"></p>
+
 [![test](https://github.com/gksruf22/usagi-lang/actions/workflows/test.yml/badge.svg)](https://github.com/gksruf22/usagi-lang/actions/workflows/test.yml)
 
 > 치이카와 우사기어로 코딩하는 한글 난해 프로그래밍 언어
@@ -717,6 +719,10 @@ README의 실행 화면 GIF는 [VHS](https://github.com/charmbracelet/vhs)로 �
 
 - `usagi/sounds/una.wav`(우나), `usagi/sounds/haa.wav`(하아): AniBox(애니박스) 공식 YouTube 채널의 『치이카와』 영상에서 소리를 잘라 WAV(모노, 44.1kHz)로 변환했습니다. 『치이카와』 애니메이션의 음성이며 저작권은 원저작자에게 있습니다.
 
+**README 첫 화면 그림**
+
+- `docs/images/usagi.gif`: GIF 공유 사이트에서 받은 『치이카와』 우사기 GIF입니다. 저작권은 원저작자에게 있습니다.
+
 **참고한 도구와 형식**
 
 - [VHS](https://github.com/charmbracelet/vhs): 실행 화면 GIF 제작 (`docs/*.tape`)
@@ -742,6 +748,6 @@ README의 실행 화면 GIF는 [VHS](https://github.com/charmbracelet/vhs)로 �
 
 [MIT License](LICENSE)
 
-MIT 라이선스는 이 저장소의 코드와 문서에 적용됩니다. 실행 소리 파일(`usagi/sounds/`)은 『치이카와』 애니메이션의 음성이라 MIT 라이선스에 포함되지 않습니다. ([출처](#참고-자료))
+MIT 라이선스는 이 저장소의 코드와 문서에 적용됩니다. 실행 소리 파일(`usagi/sounds/`)과 README 첫 화면의 우사기 GIF(`docs/images/usagi.gif`)는 『치이카와』의 음성·그림이라 MIT 라이선스에 포함되지 않습니다. ([출처](#참고-자료))
 
 이 프로젝트는 『치이카와』의 팬 프로젝트이며, 원작자 및 공식과 관계가 없습니다.
