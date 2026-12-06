@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from usagi.errors import UsagiError
 from usagi.interpreter import run
 from usagi.lexer import read_source, tokenize
 from usagi.parser import parse
@@ -30,7 +31,14 @@ def test_예제_출력(example):
 
     out = io.StringIO()
     inp = io.StringIO(input_text)
-    run(parse(tokenize(read_source(example))), out, inp)
+    error_file = example.with_suffix(".err")
+    if error_file.exists():
+        # 에러 예제: .err의 --unusagi 설명대로 에러가 나야 한다 (.out은 에러 전까지의 출력)
+        with pytest.raises(UsagiError) as info:
+            run(parse(tokenize(read_source(example))), out, inp)
+        assert info.value.explain() + "\n" == error_file.read_text(encoding="utf-8")
+    else:
+        run(parse(tokenize(read_source(example))), out, inp)
  
     expected = expected_file.read_text(encoding="utf-8")
     assert out.getvalue() == expected
