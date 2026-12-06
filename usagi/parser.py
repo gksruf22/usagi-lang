@@ -97,6 +97,7 @@ class Parser:
         self.pos = 0 # 지금 보고 있는 토큰의 위치
         self.loop_depth = 0 # 지금 반복문 몇 개 안에 있는지 (탈출, 건너뛰기 위치 검사용)
         self.calls = [] # 읽은 호출들 (다 읽은 뒤 함수가 있는지, 인자 수가 맞는지 검사)
+        self.closed = [] # 닫은 블록들의 (시작 토큰, 야하핫 토큰). 블록 끝 에러 위치를 찾을 때 쓴다
 
 
     # 기본 도구
@@ -184,13 +185,15 @@ class Parser:
 
     def parse_body(self, opener):
         statements = []
+        first_closed = len(self.closed) # 이 블록 안에서 닫힌 블록은 여기부터 기록된다
 
         while True:
             token = self.peek()
 
             # 블록 끝 전에 토큰이 다 떨어졌거나, 닫지 않은 함수 다음에 메인 블록이 나온 경우
             if token is None or token.kind == MAIN:
-                raise UsagiError(f"블록 끝({BLOCK_END_WORD})이 없음", opener.line)
+                line = self.missing_end_line(opener, first_closed)
+                raise UsagiError(f"블록 끝({BLOCK_END_WORD})이 없음", line)
 
             # 블록 끝이나 아니면: 여기서 멈추고, 어떻게 할지는 부른 쪽이 결정
             if token.kind in (BLOCK_END, ELSE):
@@ -198,15 +201,24 @@ class Parser:
 
             statements.append(self.parse_statement())
 
+    def missing_end_line(self, opener, first_closed):
+        # 안쪽 블록의 야하핫을 빠뜨리면 바깥 블록의 야하핫이 안쪽 블록을 닫는다.
+        # 시작 줄보다 덜 들여쓴 야하핫으로 닫힌 블록이 있으면, 그 블록이 야하핫을 빠뜨린 곳이다
+        for start, end in self.closed[first_closed:]:
+            if end.indent < start.indent:
+                return start.line
+        return opener.line # 들여쓰기로 알 수 없으면 닫히지 않은 블록의 줄
+
     def expect_line_end(self, line):
         # 호출이 후를 모두 가져가므로 여기 남은 후는 호출 밖에서 쓴 것
         if self.peek_kind() == ARGUMENT:
             raise UsagiError(f"함수 호출 밖에서 {ARGUMENT_WORD}를 사용함", self.peek().line)
         self.expect(NEWLINE, "한 줄에 문장은 하나만 쓸 수 있음", line)
 
-    def parse_block_end(self):
+    def parse_block_end(self, opener):
         token = self.advance()
         self.expect(NEWLINE, f"블록 끝({BLOCK_END_WORD}) 뒤에 다른 단어가 있음", token.line)
+        self.closed.append((opener, token))
 
     def parse_block(self, opener):
         statements = self.parse_body(opener)
@@ -215,7 +227,7 @@ class Parser:
         if self.peek_kind() == ELSE:
             raise UsagiError(f"{IF_WORD}(조건문) 없이 {ELSE_WORD}를 사용함", self.peek().line)
 
-        self.parse_block_end()
+        self.parse_block_end(opener)
         return statements
 
     
@@ -314,7 +326,7 @@ class Parser:
             else_body = self.parse_block(keyword)
         else:
             else_body = []
-            self.parse_block_end()
+            self.parse_block_end(keyword)
 
         return If(condition, then_body, else_body, keyword.line)
 
