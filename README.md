@@ -18,7 +18,7 @@ Hi
 
 ![변환기로 "우사기"를 출력하는 우사기랭 코드를 만들고, 그 코드를 실행하는 화면](docs/images/demo.gif)
 
-> **현재 상태: v1.3.3 (1~9단계 완성, 실행 소리)**
+> **현재 상태: v1.4.0 (1~9단계 완성, 실행 소리, VS Code 아이콘)**
 > 메인 블록, 정수, 변수, 사칙연산, 비교, 조건문, 반복문, 함수와 재귀, 배열(메모리 블록), 포인터(변수의 주소 포함), 문자열 입출력, 정수 입력, 숫자·글자 출력, 주석을 지원합니다. 텍스트를 우사기랭 코드로 바꿔 주는 변환기, [VS Code 확장](#vs-code-확장), [REPL](#repl-한-줄씩-실행), [디버그 모드](#디버그-모드---trace)가 있습니다.
 > 기획한 1~9단계를 모두 구현했습니다. ([로드맵](#로드맵))
 
@@ -235,8 +235,9 @@ $ usagi hello.usagi
 - `야하핫` 짝 맞추기: `미야아아`·`하?`·`푸루야`·`유후… 정수` 줄 옆의 접기 화살표로 짝이 되는 `야하핫`까지 접힘
 - 블록을 열면 다음 줄 자동 들여쓰기, `야하핫`·`하아?`를 치면 내어쓰기
 - `Cmd+/`(Windows `Ctrl+/`)로 `푸루야우라우라` 주석 넣고 빼기
+- 우사기 아이콘: 탐색기의 `.usagi` 파일 아이콘과 확장 목록 아이콘 (VS Code 1.64 이상)
 
-설치: [릴리스](https://github.com/gksruf22/usagi-lang/releases)에서 `usagi-lang-1.1.0.vsix`를 받아 VS Code 명령 팔레트(`Cmd+Shift+P`) → **Extensions: Install from VSIX...** 로 설치합니다.
+설치: [릴리스](https://github.com/gksruf22/usagi-lang/releases)에서 `usagi-lang-1.2.0.vsix`를 받아 VS Code 명령 팔레트(`Cmd+Shift+P`) → **Extensions: Install from VSIX...** 로 설치합니다.
 
 ---
 
@@ -733,6 +734,7 @@ README의 실행 화면 GIF는 [VHS](https://github.com/charmbracelet/vhs)로 �
 - 문서: 문법 명세(`docs/grammar.md`)와 README, CHANGELOG 초안 작성
 - 코드: 설명 및 코드 리뷰 / 초안 작성 후 오류를 고치며 구조를 학습.
 - 4단계부터: Claude Code(AI 코딩 도구)로 코드·테스트·문서를 작성하고 변경 내용을 확인한 뒤 커밋
+- 아이콘: VS Code 확장 아이콘(`editors/vscode/icons/`)은 AI(Claude)가 그린 SVG와, 그것을 PNG로 바꾼 것
 
 ---
 
