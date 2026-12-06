@@ -98,6 +98,15 @@ def test_repl():
     assert result.stderr == "하아?\n"
     assert result.returncode == 0
 
+def test_utf8이_아닌_입력():
+    # 문자열 입력(우아)에 CP949로 저장한 한글을 넣으면 Traceback 대신 에러
+    result = subprocess.run(
+        [sys.executable, "-m", "usagi", "--quiet", "--unusagi", "examples/step7/reverse.usagi"],
+        cwd=REPO_ROOT, input="가\n".encode("cp949"), capture_output=True,
+    )
+    assert result.stderr.decode("utf-8").strip() == "UTF-8로 읽을 수 없는 입력"
+    assert result.returncode == 1
+
 def test_max_steps_무한반복(tmp_path):
     path = write_source(tmp_path, "미야아아\n푸루야 우라\n야하핫\n야하핫\n")
     result = usagi("--unusagi", "--max-steps", "1000", path)

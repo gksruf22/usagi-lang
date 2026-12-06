@@ -74,8 +74,9 @@ def positive_int(text):
         raise argparse.ArgumentTypeError(f"1 이상의 정수여야 함: {text}")
     return value
 
-def setup_output():
-    for stream in (sys.stdout, sys.stderr):
+def setup_streams():
+    # 입출력을 UTF-8로. Windows는 파이프로 들어온 입력도 지역 인코딩(cp1252 등)으로 읽어 한글이 깨진다
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
 
@@ -87,7 +88,7 @@ def main(argv=None):
     else:
         args = build_arg_parser().parse_args(argv)
         work = lambda: execute(args)
-    setup_output()
+    setup_streams()
 
     # 사용자에게 Traceback을 보이지 않도록 파이썬 예외도 우사기랭 에러로 바꾼다
     try:
@@ -96,7 +97,7 @@ def main(argv=None):
         if wants_sound(args):
             play(SUCCESS)
         return 0
-    except (UsagiError, RecursionError, MemoryError) as error:
+    except (UsagiError, RecursionError, MemoryError, UnicodeDecodeError) as error:
         return report(error, args)
     except OSError:
         # | head 처럼 출력을 받는 쪽이 먼저 끝남 (BrokenPipeError, Windows는 다른 OSError)
@@ -134,6 +135,8 @@ def to_usagi_error(error):
         return UsagiError("식이 너무 길거나 블록이 너무 깊게 겹쳐 있음")
     if isinstance(error, MemoryError):
         return UsagiError("메모리가 부족함")
+    if isinstance(error, UnicodeDecodeError): # 소스 파일은 lexer가 따로 검사한다
+        return UsagiError("UTF-8로 읽을 수 없는 입력")
     return error
 
 def wants_sound(args):
