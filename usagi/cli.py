@@ -9,6 +9,7 @@ from usagi.errors import REACTION, UsagiError
 from usagi.interpreter import DEFAULT_MAX_STEPS, run
 from usagi.lexer import read_source, tokenize
 from usagi.parser import parse
+from usagi.repl import repl
 
 CONVERT_COMMAND = "convert"
 
@@ -16,9 +17,10 @@ def build_arg_parser():
     arg_parser = argparse.ArgumentParser(
         prog="usagi",
         description="usagi lang interpreter",
-        epilog=f'텍스트를 출력하는 우사기랭 코드 만들기: usagi {CONVERT_COMMAND} "텍스트"',
+        epilog=f'파일 없이 usagi만 입력하면 한 줄씩 실행하는 REPL이 열린다. '
+        f'텍스트를 출력하는 우사기랭 코드 만들기: usagi {CONVERT_COMMAND} "텍스트"',
     )
-    arg_parser.add_argument("file", help="실행할 .usagi 파일")
+    arg_parser.add_argument("file", nargs="?", help="실행할 .usagi 파일 (없으면 REPL)")
     arg_parser.add_argument(
         "--unusagi",
         action="store_true",
@@ -86,12 +88,8 @@ def main(argv=None):
         work()
         sys.stdout.flush()  # 출력 파이프가 끊겼으면 여기서 알 수 있다
         return 0
-    except UsagiError as error:
+    except (UsagiError, RecursionError, MemoryError) as error:
         return report(error, args)
-    except RecursionError:
-        return report(UsagiError("식이 너무 길거나 블록이 너무 깊게 겹쳐 있음"), args)
-    except MemoryError:
-        return report(UsagiError("메모리가 부족함"), args)
     except OSError:
         # | head 처럼 출력을 받는 쪽이 먼저 끝남 (BrokenPipeError, Windows는 다른 OSError)
         discard_stdout()
@@ -101,6 +99,11 @@ def main(argv=None):
         return 130
 
 def execute(args):
+    trace = sys.stderr if args.trace else None
+    if args.file is None:
+        repl(sys.stdin, sys.stdout, lambda error: report(error, args), args.max_steps, trace)
+        return
+
     source = read_source(args.file)
     tokens = tokenize(source)
 
@@ -115,10 +118,19 @@ def execute(args):
         print(program)
         return
 
-    run(program, max_steps=args.max_steps, trace=sys.stderr if args.trace else None)
+    run(program, max_steps=args.max_steps, trace=trace)
+
+def to_usagi_error(error):
+    # 사용자에게 Traceback을 보이지 않도록 파이썬 예외도 우사기랭 에러로 바꾼다
+    if isinstance(error, RecursionError):
+        return UsagiError("식이 너무 길거나 블록이 너무 깊게 겹쳐 있음")
+    if isinstance(error, MemoryError):
+        return UsagiError("메모리가 부족함")
+    return error
 
 def report(error, args):
     # 에러 전까지의 출력을 먼저 내보내고 에러를 stderr에 쓴다
+    error = to_usagi_error(error)
     try:
         sys.stdout.flush()
     except OSError:

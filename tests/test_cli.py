@@ -87,6 +87,13 @@ def test_trace(tmp_path):
     assert result.stderr == "[2번째 줄] 미야아아:\n[3번째 줄] 미야아아: 푸루=1\n"
     assert result.returncode == 0
 
+def test_repl():
+    # 파일 없이 실행하면 REPL. 에러가 나도 다음 입력을 실행한다
+    result = usagi(input_text="푸루 흐응 우라라\n야하 우라루\n야하 푸루\n")
+    assert result.stdout == "2\n"
+    assert result.stderr == "하아?\n"
+    assert result.returncode == 0
+
 def test_max_steps_무한반복(tmp_path):
     path = write_source(tmp_path, "미야아아\n푸루야 우라\n야하핫\n야하핫\n")
     result = usagi("--unusagi", "--max-steps", "1000", path)
