@@ -13,9 +13,9 @@ Set BorderRadius 10
 Set TypingSpeed 35ms
 
 
-# 준비 과정 (녹화에 안 나옴): 사람 말이 섞인 프로그램
+# 준비 과정 (녹화에 안 나옴): 사람 말이 섞인 프로그램 examples/errors/bad.usagi
 Hide
-Type `export PATH="$PWD/.venv/bin:$PATH" && PROMPT='$ ' PROMPT_EOL_MARK='' && cd $(mktemp -d) && printf '미야아아\n  야하 안녕\n야하핫\n' > bad.usagi && clear`
+Type `export PATH="$PWD/.venv/bin:$PATH" && PROMPT='$ ' PROMPT_EOL_MARK='' && cd examples/errors && clear`
 Enter
 Show
 
