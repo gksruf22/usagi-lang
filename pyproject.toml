@@ -23,3 +23,7 @@ usagi = "usagi.cli:main"
  
 [tool.setuptools]
 packages = ["usagi"]
+
+[tool.setuptools.package-data]
+# 실행 소리 (우나, 하아)
+usagi = ["sounds/*.wav"]
