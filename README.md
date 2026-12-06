@@ -135,6 +135,15 @@ usagi [옵션]               # 파일 없이: REPL
 
 ![사람 말 "안녕"이 섞인 프로그램을 실행하면 하아?만 나오고, --unusagi를 붙이면 "[2번째 줄] 알 수 없는 단어: 안녕"이 나오는 화면](docs/images/error.gif)
 
+직접 해 보려면 [examples/errors/bad.usagi](examples/errors/bad.usagi)를 실행하세요.
+
+```
+$ usagi examples/errors/bad.usagi
+하아?
+$ usagi --unusagi examples/errors/bad.usagi
+[2번째 줄] 알 수 없는 단어: 안녕
+```
+
 에러는 표준 에러(stderr)로 출력되고, 종료 코드는 1입니다. (`Ctrl + C`로 멈추면 130)
 
 끝나지 않는 반복은 실행 단계 제한(기본 1,000,000단계)에 걸려 `하아?`로 끝납니다.
@@ -502,7 +511,7 @@ $ echo "우사기" | usagi examples/step7/reverse.usagi
 
 ## 예제
 
-`examples/` 폴더에 단계별로 나뉘어 있습니다 (`step1/`, `step2/` …). 각 예제의 기대 출력은 같은 이름의 `.out` 파일, 입력은 `.in` 파일입니다.
+`examples/` 폴더에 단계별로 나뉘어 있습니다 (`step1/`, `step2/` …). 각 예제의 기대 출력은 같은 이름의 `.out` 파일, 입력은 `.in` 파일입니다. 에러가 나는 예제는 `errors/`에 있고, 기대하는 `--unusagi` 설명이 `.err` 파일에 있습니다.
 
 ![재귀 팩토리얼 예제 코드를 보고, 20을 입력해 2432902008176640000을 출력하는 화면](docs/images/factorial.gif)
 
@@ -529,6 +538,8 @@ $ echo "우사기" | usagi examples/step7/reverse.usagi
 | [gcd.usagi](examples/step6/gcd.usagi) | 유클리드 호제법 (매개변수 2개) | 입력 `1071` `1029` → `21` |
 | [hanoi.usagi](examples/step6/hanoi.usagi) | 하노이 탑 (매개변수 4개, 지역 변수) | `1 -> 3` `1 -> 2` … `1 -> 3` |
 | [even_odd.usagi](examples/step6/even_odd.usagi) | 상호 재귀, 메인 뒤에 정의한 함수 | `0 1` `1 0` … `5 0` |
+| [bad.usagi](examples/errors/bad.usagi) | 에러: 사람 말(`안녕`)이 섞인 프로그램 | `하아?` (`--unusagi`: `[2번째 줄] 알 수 없는 단어: 안녕`) |
+| [missing_end.usagi](examples/errors/missing_end.usagi) | 에러: 반복문의 `야하핫`을 빠뜨림 (들여쓰기로 빠뜨린 줄을 찾음) | `하아?` (`--unusagi`: `[3번째 줄] 블록 끝(야하핫)이 없음`) |
 
 ```
 usagi examples/step1/numbers.usagi
@@ -620,7 +631,7 @@ pytest
 | `tests/test_repl.py` | REPL: 입력 사이에 남는 변수·함수, 블록 이어서 읽기, 함수 다시 정의, 에러 뒤 계속, 정수 입력 |
 | `tests/test_cli.py` | 실제 `python -m usagi` 실행, `하아?` 에러, 옵션, Traceback 대신 `하아?`(재귀 깊이, 큰 수, 폴더, 권한, 파이프 끊김, Ctrl + C) |
 | `tests/test_converter.py` | 변환한 코드를 실행하면 원래 텍스트가 나오는지(한글, 줄바꿈, 이모지), 수 식이 맞는 값인지 |
-| `tests/test_examples.py` | `examples/`의 모든 예제 출력이 `.out`과 같은지 (`.in`이 있으면 입력으로 넣음) |
+| `tests/test_examples.py` | `examples/`의 모든 예제 출력이 `.out`과 같은지 (`.in`이 있으면 입력으로 넣음, `.err`가 있으면 그 에러가 나는지) |
 
 GitHub Actions가 push할 때마다 Ubuntu·Windows·macOS × Python 3.10·3.13에서 테스트를 실행합니다. ([.github/workflows/test.yml](.github/workflows/test.yml))
 
