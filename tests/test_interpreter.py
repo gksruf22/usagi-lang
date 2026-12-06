@@ -796,3 +796,25 @@ def test_8단계_실행에러(source, line, message):
         run_source(source)
     assert info.value.line == line
     assert info.value.message == message
+
+
+# 9단계: 디버그 모드 (--trace)
+
+def test_trace():
+    source = (
+        "미야아아\n"
+        "푸루 흐응 우라라\n"
+        "야하 유후 후 푸루\n"
+        "야하핫\n"
+        "유후 우라\n"
+        "  야아아앗! 푸루 푸루\n"
+        "야하핫\n"
+    )
+    out, trace = io.StringIO(), io.StringIO()
+    run(parse(tokenize(source)), out, io.StringIO(), trace=trace)
+    assert out.getvalue() == "4\n"  # 프로그램 출력은 그대로
+    assert trace.getvalue() == (
+        "[2번째 줄] 미야아아:\n"
+        "[3번째 줄] 미야아아: 푸루=2\n"
+        "[6번째 줄] 유후: 푸루=2\n"
+    )

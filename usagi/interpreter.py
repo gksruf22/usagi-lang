@@ -4,7 +4,7 @@ import re
 import sys
 import threading
 
-from usagi.environment import Environment
+from usagi.environment import Environment, variable_name
 from usagi.errors import UsagiError
 from usagi.keywords import MAIN_WORD
 from usagi.memory import Block, Pointer
@@ -67,8 +67,8 @@ class ReturnValue(Exception):
     def __init__(self, value):
         self.value = value
 
-def run(program, out=None, inp=None, max_steps=DEFAULT_MAX_STEPS):
-    interpreter = Interpreter(out, inp, max_steps)
+def run(program, out=None, inp=None, max_steps=DEFAULT_MAX_STEPS, trace=None):
+    interpreter = Interpreter(out, inp, max_steps, trace)
     run_with_big_stack(lambda: interpreter.run(program))
 
 def run_with_big_stack(work):
@@ -138,8 +138,15 @@ def c_divide(left, right):
 def c_modulo(left, right):
     return left - right * c_divide(left, right)
 
+def trace_text(value):
+    # 디버그 모드는 큰 수 때문에 에러를 내지 않는다
+    try:
+        return str(value)
+    except ValueError:
+        return "(너무 큰 수)"
+
 class Interpreter:
-    def __init__(self, out=None, inp=None, max_steps=DEFAULT_MAX_STEPS):
+    def __init__(self, out=None, inp=None, max_steps=DEFAULT_MAX_STEPS, trace=None):
         self.out = out if out is not None else sys.stdout
         self.inp = inp if inp is not None else sys.stdin
         self.env = Environment(MAIN_WORD)
@@ -148,6 +155,7 @@ class Interpreter:
         self.functions = {}
         self.depth = 0 # 지금 함수 호출이 몇 겹 쌓였는지
         self.block_count = 0 # 지금까지 만든 블록 수 (블록 번호)
+        self.trace = trace # 디버그 모드(--trace)에서 줄 번호와 변수 값을 쓸 곳
 
     # 프로그램과 함수
     def run(self, program):
@@ -190,6 +198,8 @@ class Interpreter:
     # 문장
     def execute(self, node):
         self.count_step(node.line)
+        if self.trace is not None:
+            self.show_trace(node.line)
 
         if isinstance(node, Print):
             value = self.evaluate(node.expr)
@@ -358,6 +368,12 @@ class Interpreter:
         self.steps += 1
         if self.steps > self.max_steps:
             raise UsagiError(f"실행 단계 제한({self.max_steps})을 넘음", line)
+
+    def show_trace(self, line):
+        # 문장을 실행하기 전의 줄 번호, 지금 함수, 변수 값: [3번째 줄] 미야아아: 푸루=1 푸루루=2
+        self.out.flush() # 프로그램 출력과 순서가 섞이지 않게
+        values = [f"{variable_name(index)}={trace_text(value)}" for index, value in sorted(self.env.values.items())]
+        self.trace.write(" ".join([f"[{line}번째 줄] {self.env.owner}:", *values]) + "\n")
 
     def check_not_zero(self, value, line):
         if value == 0:
