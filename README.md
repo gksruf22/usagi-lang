@@ -1,6 +1,6 @@
 # 우사기랭 (UsagiLang)
 
-<p align="center"><img src="docs/images/usagi.gif" width="240" alt="걸어가는 우사기"></p>
+<p align="center"><img src="docs/images/usagi.gif" width="200" alt="우사기"></p>
 
 [![test](https://github.com/gksruf22/usagi-lang/actions/workflows/test.yml/badge.svg)](https://github.com/gksruf22/usagi-lang/actions/workflows/test.yml)
 
