@@ -18,7 +18,7 @@ Hi
 
 ![변환기로 "우사기"를 출력하는 우사기랭 코드를 만들고, 그 코드를 실행하는 화면](docs/images/demo.gif)
 
-> **현재 상태: v1.3.2 (1~9단계 완성, 실행 소리)**
+> **현재 상태: v1.3.3 (1~9단계 완성, 실행 소리)**
 > 메인 블록, 정수, 변수, 사칙연산, 비교, 조건문, 반복문, 함수와 재귀, 배열(메모리 블록), 포인터(변수의 주소 포함), 문자열 입출력, 정수 입력, 숫자·글자 출력, 주석을 지원합니다. 텍스트를 우사기랭 코드로 바꿔 주는 변환기, [VS Code 확장](#vs-code-확장), [REPL](#repl-한-줄씩-실행), [디버그 모드](#디버그-모드---trace)가 있습니다.
 > 기획한 1~9단계를 모두 구현했습니다. ([로드맵](#로드맵))
 
@@ -511,7 +511,7 @@ $ echo "우사기" | usagi examples/step7/reverse.usagi
 
 ## 예제
 
-`examples/` 폴더에 단계별로 나뉘어 있습니다 (`step1/`, `step2/` …). 각 예제의 기대 출력은 같은 이름의 `.out` 파일, 입력은 `.in` 파일입니다. 에러가 나는 예제는 `errors/`에 있고, 기대하는 `--unusagi` 설명이 `.err` 파일에 있습니다.
+`examples/` 폴더에 단계별로 나뉘어 있습니다 (`step1/`, `step2/` …). 기초 알고리즘(이진 탐색, 정렬 등)은 `algorithms/`에 있습니다. 각 예제의 기대 출력은 같은 이름의 `.out` 파일, 입력은 `.in` 파일입니다. 에러가 나는 예제는 `errors/`에 있고, 기대하는 `--unusagi` 설명이 `.err` 파일에 있습니다.
 
 ![재귀 팩토리얼 예제 코드를 보고, 20을 입력해 2432902008176640000을 출력하는 화면](docs/images/factorial.gif)
 
@@ -538,6 +538,11 @@ $ echo "우사기" | usagi examples/step7/reverse.usagi
 | [gcd.usagi](examples/step6/gcd.usagi) | 유클리드 호제법 (매개변수 2개) | 입력 `1071` `1029` → `21` |
 | [hanoi.usagi](examples/step6/hanoi.usagi) | 하노이 탑 (매개변수 4개, 지역 변수) | `1 -> 3` `1 -> 2` … `1 -> 3` |
 | [even_odd.usagi](examples/step6/even_odd.usagi) | 상호 재귀, 메인 뒤에 정의한 함수 | `0 1` `1 0` … `5 0` |
+| [binary_search.usagi](examples/algorithms/binary_search.usagi) | 이진 탐색: 정렬된 배열에서 찾는 수의 위치 | 입력 `1 3 4 7 …` 에서 `7` `1` `30` `8` … → `3` `0` `9` `-1` … |
+| [insertion_sort.usagi](examples/algorithms/insertion_sort.usagi) | 삽입 정렬 (탈출, NOT) | 입력 `31` `-4` `15` … → `-27` `-4` `0` … `100` |
+| [fibonacci.usagi](examples/algorithms/fibonacci.usagi) | 피보나치 수열 100개 (크기 제한 없는 정수) | `0` `1` `1` `2` … `218922995834555169026` |
+| [fast_power.usagi](examples/algorithms/fast_power.usagi) | 빠른 거듭제곱 (분할 정복 재귀) | 입력 `2` `100` … → `1267650600228229401496703205376` … |
+| [to_binary.usagi](examples/algorithms/to_binary.usagi) | 2진수 변환 (재귀로 출력 순서 뒤집기) | 입력 `5` `255` … → `101` `11111111` … |
 | [bad.usagi](examples/errors/bad.usagi) | 에러: 사람 말(`안녕`)이 섞인 프로그램 | `하아?` (`--unusagi`: `[2번째 줄] 알 수 없는 단어: 안녕`) |
 | [missing_end.usagi](examples/errors/missing_end.usagi) | 에러: 반복문의 `야하핫`을 빠뜨림 (들여쓰기로 빠뜨린 줄을 찾음) | `하아?` (`--unusagi`: `[3번째 줄] 블록 끝(야하핫)이 없음`) |
 
