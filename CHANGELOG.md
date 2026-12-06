@@ -3,6 +3,19 @@
 이 프로젝트의 변경 내역을 기록합니다.
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따릅니다.
 
+## [1.3.1] - 2026-12-06
+
+예제와 문서만 바뀌었습니다. 언어와 인터프리터는 1.3.0과 같습니다.
+
+### 추가
+
+- 에러 예제 `examples/errors/`: README 에러 GIF의 `bad.usagi`(알 수 없는 단어), `missing_end.usagi`(빠뜨린 `야하핫`의 줄을 들여쓰기로 찾음)
+- 예제 테스트: `.err` 파일이 있으면 그 `--unusagi` 설명대로 에러가 나는지 확인
+
+### 변경
+
+- 에러 GIF 대본(`docs/error.tape`)이 임시 파일 대신 `examples/errors/bad.usagi`를 사용
+
 ## [1.3.0] - 2026-12-06
 
 ### 추가
