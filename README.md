@@ -1,8 +1,8 @@
 # 우사기랭 (UsagiLang)
 
-<p align="center"><img src="docs/images/usagi.gif" width="200" alt="우사기"></p>
-
 [![test](https://github.com/gksruf22/usagi-lang/actions/workflows/test.yml/badge.svg)](https://github.com/gksruf22/usagi-lang/actions/workflows/test.yml)
+
+<p align="center"><img src="docs/images/usagi.gif" width="200" alt="우사기"></p>
 
 > 치이카와 우사기어로 코딩하는 한글 난해 프로그래밍 언어
 
